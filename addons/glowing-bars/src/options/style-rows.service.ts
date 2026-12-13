@@ -22,6 +22,7 @@ import type { WeaponChoiceService } from "../reminders/weapon/weapon-choice.serv
 import { ADDABLE_TYPES, TYPE_ORDER, DEFENSIVE_EXECUTE_ROW, findLowHealthRow } from "../settings/settings.constants";
 import type { ReminderType, AddableType } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
+import { findTypeTab } from "./table-tabs.constants";
 
 /** One row of the table: a type (no spell), or a spell of a type. */
 export interface StyleRow {
@@ -211,7 +212,7 @@ export class StyleRowsService {
             // With the rules, a proc's own row shows while it has a row of no name (switched off too, to switch back on); the
             // rows of its groups do the rest
             const isRuled = reminderType === "proc" && this.procRules.isOn();
-            const ids = isRuled ? this.procRules.listPlainSpellIds() : this.glowCues.listBuiltInIds(reminderType);
+            const ids = isRuled ? this.listPlainProcIds() : this.glowCues.listBuiltInIds(reminderType);
             for (const id of ids) addListed(reminderType, id, this.findPlainExtra(reminderType, id));
         }
         // A defensive at low health: the game lights it by itself, so no sound or glow time can follow it
@@ -229,6 +230,15 @@ export class StyleRowsService {
         return rows;
     }
 
+    /**
+     * The spells with a row of no name on the Procs tab, but a proc the player added by its ID: its row there is the added
+     * one, whose X takes out both (see removeAddedProc).
+     */
+    private listPlainProcIds(): number[] {
+        const added = this.addedSpells.listAdded("proc").map((id) => this.styles.getSpellKey(id));
+        return this.procRules.listPlainSpellIds().filter((id) => !added.includes(this.styles.getSpellKey(id)));
+    }
+
     /** The spells of the lists of the buffs and debuffs, by type: the class's buffs, weapon buffs, seals, trackings, debuffs. */
     private listListedIds(): [ReminderType, number[]][] {
         return [
@@ -241,15 +251,14 @@ export class StyleRowsService {
     }
 
     /**
-     * What tells a row apart from the others: the spell's name, a spell listed once whatever its type. An added spell and an
-     * old rank have rows of their own beside it: the old rank is watched apart (its own switch, by name, on its own tab), so
-     * a spell with a proc or a cooldown row (a warlock's Shadow Bolt) still has its old rank row. So has a debuff, which is
-     * watched on the enemy (its own switch too): a priest's Shadow Word: Pain may have a proc rule as well.
+     * What tells a row apart from the others: its tab and the spell's name, a spell listed once on each tab whatever its type.
+     * Each tab's row has its own switch and look, so a spell on two tabs (Bloodrage, a cooldown with a proc rule of the
+     * player's) is two rows that each go their own way. An added spell has a row of its own beside the list's.
      */
     private findRowKey(reminderType: ReminderType, name: string, lookKey: string, isAdded: boolean, suffix: string | undefined): string {
         if (isAdded) return `${reminderType}:${lookKey}`;
-        if (reminderType === "oldRank" || reminderType === "missingDebuff") return `${reminderType}:${name}`;
-        return suffix !== undefined ? `${name}|${suffix}` : name;
+        const tabName = `${findTypeTab(reminderType)}|${name}`;
+        return suffix !== undefined ? `${tabName}|${suffix}` : tabName;
     }
 
     /** A defensive at low health: a row of its own ("Templar's Bulwark (low health)"), beside the one a proc rule may give the spell. */

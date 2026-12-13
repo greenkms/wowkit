@@ -24,3 +24,8 @@ export const TABLE_TABS: TableTabInfo[] = [
     { key: "sounds", text: "TAB_TABLE_SOUNDS", types: [] },
     { key: "help", text: "TAB_TABLE_HELP", types: [] },
 ];
+
+/** The tab a type's rows are on. */
+export function findTypeTab(reminderType: ReminderType): string {
+    return TABLE_TABS.find((tab) => tab.types.includes(reminderType))?.key ?? reminderType;
+}

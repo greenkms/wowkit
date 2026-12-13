@@ -3,6 +3,7 @@
 // some of it, else on the spell that makes it (a warlock's), else on the item.
 import { OnEvent } from "@wowkit/core";
 import type { AddonSettingsService } from "../../settings/settings.interface";
+import { buildSwitchKey } from "../../settings/switch-keys";
 import {
     type ActionBarsService,
     type BagsService,
@@ -220,7 +221,7 @@ export class WeaponChoiceService {
     /** A weapon buff switched off in the table is never picked: the next one takes its place. */
     /** `isBagsCounted`: a buff put on with an item counts when it is in the bags only, on no button. */
     private createPickedWeaponBuff(entry: WeaponBuff | undefined, isBagsCounted = true): PickedWeaponBuff | undefined {
-        if (entry !== undefined && this.settings.get("enabledSpells")[string.format("%d", entry.id)] === false) return undefined;
+        if (entry !== undefined && this.settings.get("enabledSpells")[buildSwitchKey("weaponBuff", entry.id)] === false) return undefined;
         const spellId = this.findUsableId(entry, isBagsCounted);
         return entry && spellId !== undefined ? { entry, spellId } : undefined;
     }

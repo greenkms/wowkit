@@ -3,6 +3,7 @@
 import { findButtonKeyItem, hasItemInBags, readItemLook, type SpellsService } from "@wowkit/wow";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
+import { buildProcSwitchKey } from "../settings/switch-keys";
 import { buildGroupSwitchKey } from "./proc-rules.interface";
 import type { ProcRulesService } from "./proc-rules.service";
 import { OWN_LOOK_ROWS } from "./proc-rows.constants";
@@ -41,9 +42,9 @@ export function isRowShown(row: ProcRow): boolean {
 export function findLookRow(row: ProcRow, plainId: number, game: LookRowGame): number | undefined {
     const enabled = game.settings.get("enabledSpells");
     const ownRow = OWN_LOOK_ROWS[row.id];
-    if (ownRow !== undefined) return enabled[string.format("%d", ownRow)] === false ? undefined : ownRow;
+    if (ownRow !== undefined) return enabled[buildProcSwitchKey(ownRow)] === false ? undefined : ownRow;
     // The spell's switch, while its own row shows on the Procs tab, is every one of its rows'
-    if (enabled[string.format("%d", row.spellId)] === false && game.procRules.hasOwnRow(row.spellId)) return undefined;
+    if (enabled[buildProcSwitchKey(row.spellId)] === false && game.procRules.hasOwnRow(row.spellId)) return undefined;
     if (row.name === undefined || row.name === "") return plainId;
     if (enabled[buildRowSwitchKey(game.spells, row.spellId, row.name)] === false) return undefined;
     return game.styles.findGroupRowId(row.spellId, row.name);

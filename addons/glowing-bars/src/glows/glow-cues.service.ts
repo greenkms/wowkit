@@ -16,6 +16,7 @@ import {
 } from "@wowkit/wow";
 import type { AddonSettingsService, AddableType, CooldownType } from "../settings/settings.interface";
 import { COOLDOWN_TYPES } from "../settings/settings.constants";
+import { buildProcSwitchKey } from "../settings/switch-keys";
 import type { AddedSpellsService } from "./added-spells.service";
 import {
     COOLDOWN_CUES,
@@ -299,7 +300,8 @@ export class GlowCuesService {
      * group) has no switch of its own: its groups' alone count.
      */
     private isCueSwitchedOff(id: number, isProc: boolean, enabledSpells: { [key: string]: boolean | undefined }): boolean {
-        return enabledSpells[String(id)] === false && (!isProc || this.procRules.hasOwnRow(id));
+        // A proc's switch is the Procs tab's own, a cooldown's the Cooldowns tab's
+        return enabledSpells[isProc ? buildProcSwitchKey(id) : String(id)] === false && (!isProc || this.procRules.hasOwnRow(id));
     }
     /**
      * The cues that are learned, switched on, and on an action button (unless `isOnBarsOnly` is false), as the IDs the buttons

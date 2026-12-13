@@ -6,6 +6,7 @@ import type { OnReady } from "@wowkit/core";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
 import { findLowHealthRow } from "../settings/settings.constants";
+import { buildProcSwitchKey } from "../settings/switch-keys";
 import { LOW_HEALTH_CUES } from "./glow-cues.constants";
 
 export class LowHealthRowsService implements OnReady {
@@ -25,8 +26,9 @@ export class LowHealthRowsService implements OnReady {
                 const newLook = `proc:${this.styles.getSpellKey(rowId)}`;
                 looks[newLook] ??= looks[oldLook];
                 looks[oldLook] = undefined;
-                const oldSwitch = string.format("%d", listId);
-                switches[string.format("%d", rowId)] ??= switches[oldSwitch];
+                // The Procs tab's switches (see splitTabSwitches, which ran before)
+                const oldSwitch = buildProcSwitchKey(listId);
+                switches[buildProcSwitchKey(rowId)] ??= switches[oldSwitch];
                 switches[oldSwitch] = undefined;
             }
         }

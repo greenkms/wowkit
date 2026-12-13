@@ -17,6 +17,7 @@ import type { PartyBuffsService } from "../reminders/party-buffs.service";
 import type { LowStock, MissingBuffs, PartySuggestion } from "../reminders/reminders.interface";
 import type { WeaponReminderService } from "../reminders/weapon/weapon-reminder.service";
 import type { AddonSettingsService, CooldownType } from "../settings/settings.interface";
+import { buildSwitchKey } from "../settings/switch-keys";
 import type { IdleService } from "../character/idle.service";
 import { OnEvent, OnGameEvent } from "@wowkit/core";
 import { type ActionBarsService, type ClockService, type PlayerService, type SpellsService, isSameName } from "@wowkit/wow";
@@ -142,7 +143,7 @@ export class FindRemindersService {
         if (!this.settings.get("isLowReagentEnabled")) return [];
         const enabledSpells = this.settings.get("enabledSpells");
         const listed = this.reagents
-            .findSpellsWithLowReagent((listId) => enabledSpells[string.format("%d", listId)] !== false)
+            .findSpellsWithLowReagent((listId) => enabledSpells[buildSwitchKey("lowReagent", listId)] !== false)
             .filter((id) => this.actionBars.isOnBars(id));
         return [...listed, ...this.addedReminders.findReagentSpells()];
     }
@@ -151,7 +152,9 @@ export class FindRemindersService {
     private findLowReagents(): LowReagent[] {
         if (!this.settings.get("isLowReagentEnabled")) return [];
         const enabledSpells = this.settings.get("enabledSpells");
-        const listed: LowReagent[] = this.reagents.findLowReagents((listId) => enabledSpells[string.format("%d", listId)] !== false);
+        const listed: LowReagent[] = this.reagents.findLowReagents(
+            (listId) => enabledSpells[buildSwitchKey("lowReagent", listId)] !== false,
+        );
         const added = this.addedReminders.findLowReagents().filter((stock) => !listed.some((other) => isSameName(other.name, stock.name)));
         return [...listed, ...added];
     }

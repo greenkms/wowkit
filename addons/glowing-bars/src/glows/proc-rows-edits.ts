@@ -4,6 +4,7 @@
 import type { SpellsService } from "@wowkit/wow";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
+import { buildProcSwitchKey } from "../settings/switch-keys";
 import type { ProcRulesService } from "./proc-rules.service";
 import { findBuiltInRow } from "./proc-rows-saved";
 import { buildRowSwitchKey } from "./proc-look-row";
@@ -209,14 +210,14 @@ export class ProcRowsEdits {
         const spellKey = this.styles.getSpellKey(spellId);
         const buildLookKey = (name: string | undefined) => (name !== undefined ? `proc:${spellKey} (${name})` : `proc:${spellKey}`);
         const buildSwitchKey = (name: string | undefined) =>
-            name !== undefined ? buildRowSwitchKey(this.spells, spellId, name) : string.format("%d", spellId);
+            name !== undefined ? buildRowSwitchKey(this.spells, spellId, name) : buildProcSwitchKey(spellId);
         const looks = { ...this.settings.get("spellStyles") };
         looks[buildLookKey(newName)] = looks[buildLookKey(oldName)];
         looks[buildLookKey(oldName)] = undefined;
         const switches = { ...this.settings.get("enabledSpells") };
-        // The spell's own switch is its switch on the other tabs too (its cooldown's): copied to a name, never cleared or overwritten
-        if (newName !== undefined) switches[buildSwitchKey(newName)] = switches[buildSwitchKey(oldName)];
-        if (oldName !== undefined) switches[buildSwitchKey(oldName)] = undefined;
+        // The Procs tab's own: the spell's switches on the other tabs stay as they are
+        switches[buildSwitchKey(newName)] = switches[buildSwitchKey(oldName)];
+        switches[buildSwitchKey(oldName)] = undefined;
         this.settings.change("spellStyles", looks);
         this.settings.change("enabledSpells", switches);
     }

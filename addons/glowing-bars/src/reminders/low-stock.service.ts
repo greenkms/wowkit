@@ -3,6 +3,7 @@
 import { type BagsService, getItemButtonKey } from "@wowkit/wow";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { AddonSettingsService } from "../settings/settings.interface";
+import { buildSwitchKey } from "../settings/switch-keys";
 import type { BelowLimitsService } from "./below-limits.service";
 import type { LowStock } from "./reminders.interface";
 
@@ -21,7 +22,7 @@ export class LowStockService {
         const enabledSpells = this.settings.get("enabledSpells");
         for (const itemId of this.addedSpells.listAdded("lowStock")) {
             const key = getItemButtonKey(itemId);
-            if (enabledSpells[string.format("%d", key)] === false) continue;
+            if (enabledSpells[buildSwitchKey("lowStock", key)] === false) continue;
             const count = this.bags.getItemCount(itemId);
             if (count < this.limits.getLimit("lowStock", string.format("%d", itemId))) {
                 low.push({ key, itemId, name: this.bags.getItemName(itemId) ?? string.format("%d", itemId), count });

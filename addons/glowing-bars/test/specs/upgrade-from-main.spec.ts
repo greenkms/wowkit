@@ -98,7 +98,7 @@ describe("a priest who comes from the last release", () => {
         const limits = saved.belowLimits as Record<string, number | undefined>;
         const looks = saved.spellStyles as Looks;
         for (const [id, name] of PRAYERS) {
-            expect(enabled[`${id}`]).toBe(false);
+            expect(enabled[`consumable:${id}`]).toBe(false);
             expect(limits[`lowReagent:spell${id}`]).toBe(5);
             expect(looks[`lowReagent:${name}`]?.color?.join(",")).toBe("1,0,0");
         }

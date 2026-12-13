@@ -28,7 +28,7 @@ describe("what a reagent's row had, split among the rows of its spells", () => {
         const limits = saved.belowLimits as Record<string, number | undefined>;
         const looks = saved.spellStyles as Record<string, { color?: number[] } | undefined>;
         for (const id of [21564, 27681, 27683]) {
-            expect(enabled[`${id}`]).toBe(false);
+            expect(enabled[`consumable:${id}`]).toBe(false);
             expect(limits[`lowReagent:spell${id}`]).toBe(5);
         }
         expect(limits[`lowReagent:${SACRED_CANDLE}`]).toBe(undefined);

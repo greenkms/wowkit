@@ -294,8 +294,13 @@ export interface AddonSettings {
     customSoundFolders: CustomSoundFolder[];
     /** The action bars (1 to 8) that glow; only set (false) where the player switched one off. */
     barsThatGlow: { [bar: string]: boolean | undefined };
-    /** Per-spell switches of the cooldown and proc glows (by spell ID); only set where the player switched one off. */
+    /**
+     * Per-row switches of the glows, each tab's own (see switch-keys.ts: "2687" on the Cooldowns tab, "proc:2687" on the
+     * Procs tab); only set where the player switched one off.
+     */
     enabledSpells: { [spellId: string]: boolean | undefined };
+    /** Has each tab got switches of its own, apart from the same spell's on the other tabs (splitTabSwitches)? */
+    areTabSwitchesSplit: boolean;
     /** The buff of a group (one aura, one armor) the player cast last, by the group's first spell ID: the one that glows. */
     lastBuffs: { [group: string]: number | undefined };
     /** The Well Fed each food or drink the player added gives, as learned when it was used (spell ID -> the aura's spell ID). */

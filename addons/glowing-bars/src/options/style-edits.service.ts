@@ -12,13 +12,14 @@ import { TYPE_TEXTS, type StyleRow, type StyleRowsService } from "./style-rows.s
 import type { StyleService } from "../settings/style.service";
 import { findReagentRowEntry } from "../reagents/reagents.service";
 import type { BelowLimitsService } from "../reminders/below-limits.service";
-import type { AddableType, AddonSettingsService } from "../settings/settings.interface";
+import type { AddableType, AddonSettingsService, ReminderType } from "../settings/settings.interface";
 import { readMessagePlace } from "../settings/message-place";
 import { formatBefore, hasBefore, parseBefore } from "./before-time";
 import type { ProcAdd } from "./proc-add";
 import { AddRowPreview } from "./add-row-preview";
 import { IdPreview } from "./id-preview";
 import { RowIdBox } from "./row-id-box";
+import { findTypeTab } from "./table-tabs.constants";
 import { connectIdDrop, writeAddRowId } from "./id-drop";
 
 /** How faded the spell rows of a type that is switched off are. */
@@ -305,7 +306,7 @@ export class StyleEditsService {
             return false;
         }
         const name = this.styles.getSpellKey(spellId);
-        if (this.isListedElsewhere(spellId)) {
+        if (this.isListedElsewhere(spellId, reminderType)) {
             this.showProblem(string.format(this.locale.getText("MSG_ALREADY_LISTED"), name), ERROR_COLOR);
             return false;
         }
@@ -320,18 +321,19 @@ export class StyleEditsService {
     }
 
     /**
-     * Is a spell of this name in the table already, on another row than `except`? A spell is listed once, so a second one
-     * would take the place of the first. Every ranked spell has a row of its own (old ranks are found for all): the rank rows
-     * do not count. Foods and drinks of one name are different ones: only their ID counts.
+     * Is a spell of this name on the tab of the type already, on another row than `except`? A spell is listed once on each
+     * tab, so a second one would take the place of the first; on another tab it is a row of its own, with its own switch.
+     * Foods and drinks of one name are different ones: only their ID counts.
      */
-    private isListedElsewhere(spellId: number, except?: StyleRow): boolean {
+    private isListedElsewhere(spellId: number, reminderType: ReminderType, except?: StyleRow): boolean {
         const name = this.styles.getSpellKey(spellId);
         const isSharingName = this.rows.isSharingName(spellId);
+        const tab = findTypeTab(reminderType);
         return this.rows
             .listSpellRows()
             .some(
                 (row) =>
-                    row.reminderType !== "oldRank" &&
+                    findTypeTab(row.reminderType) === tab &&
                     row.spellId !== undefined &&
                     (isSharingName ? row.spellId === spellId : isSameName(this.styles.getSpellKey(row.spellId), name)) &&
                     !this.isSameSpellRow(row, except),
@@ -340,7 +342,7 @@ export class StyleEditsService {
 
     private changeId(row: StyleRow, spellId: number): void {
         const name = this.addedSpells.isKnownSpell(spellId) ? this.styles.getSpellKey(spellId) : undefined;
-        if (name !== undefined && this.isListedElsewhere(spellId, row)) {
+        if (name !== undefined && this.isListedElsewhere(spellId, row.reminderType, row)) {
             this.showProblem(string.format(this.locale.getText("MSG_ALREADY_LISTED"), name), ERROR_COLOR);
             return;
         }

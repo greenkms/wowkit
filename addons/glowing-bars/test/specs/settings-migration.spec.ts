@@ -68,7 +68,14 @@ describe("the settings saved by 1.9.1", () => {
         expect(settings.enabledBuffs).toEqual({ Fortitude: false });
         // The Holy Candle switched off, then split to the row of its spell (Prayer of Fortitude 1) at the login
         expect(settings.enabledReagents).toEqual({});
-        expect(readSwitches(settings)).toEqual({ "1719": false, "21562": false });
+        // Recklessness off on every tab, as its one switch was; the candle's on the Consumables tab
+        expect(readSwitches(settings)).toEqual({
+            "1719": false,
+            "buff:1719": false,
+            "consumable:1719": false,
+            "proc:1719": false,
+            "consumable:21562": false,
+        });
         expect(settings.fadedBars).toEqual({ "3": true });
     });
 

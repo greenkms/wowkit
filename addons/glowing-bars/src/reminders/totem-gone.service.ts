@@ -16,6 +16,7 @@ import {
 } from "@wowkit/wow";
 import { Shaman } from "@wowkit/wow-data";
 import type { AddonSettingsService } from "../settings/settings.interface";
+import { buildSwitchKey } from "../settings/switch-keys";
 import { TOTEM_CALLS, TOTEM_ELEMENTS, TOTEM_SLOT_OF } from "./totems.constants";
 
 /** A totem that comes into a slot this soon after the player's cast of it is that totem; Totemic Recall's losses as well. */
@@ -93,7 +94,11 @@ export class TotemGoneService {
             const state = this.slots.get(element.slot)!;
             this.updateSlot(element.slot, state, now);
             const last = this.settings.get("lastTotems")[string.format("%d", element.slot)];
-            if (!state.isGone || last === undefined || this.settings.get("enabledSpells")[string.format("%d", element.rowId)] === false)
+            if (
+                !state.isGone ||
+                last === undefined ||
+                this.settings.get("enabledSpells")[buildSwitchKey("totemGone", element.rowId)] === false
+            )
                 continue;
             const spellId = this.spells.resolve(last) ?? last;
             if (this.actionBars.isOnBars(spellId)) gone.push(spellId);

@@ -9,6 +9,7 @@ import { Paladin } from "@wowkit/wow-data";
 import type { BuffStateService } from "../character/buff-state.service";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { AddonSettingsService } from "../settings/settings.interface";
+import { buildSwitchKey } from "../settings/switch-keys";
 import type { StyleService } from "../settings/style.service";
 
 /** The seals, in the order the table lists them (their wow-data IDs). */
@@ -113,7 +114,7 @@ export class SealReminderService {
         for (const listId of this.listAllSeals()) {
             const id = this.spells.resolve(listId) ?? listId;
             if (this.buffState.hasAura(id, before)) return NO_SEALS;
-            if (enabledSpells[string.format("%d", listId)] !== false && this.actionBars.isOnBars(id)) onBars.push(listId);
+            if (enabledSpells[buildSwitchKey("missingSeal", listId)] !== false && this.actionBars.isOnBars(id)) onBars.push(listId);
         }
         const picked = this.pickSeal(onBars);
         return picked !== undefined ? [this.spells.resolve(picked) ?? picked] : NO_SEALS;

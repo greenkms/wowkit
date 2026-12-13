@@ -7,6 +7,7 @@ import { Tracking } from "@wowkit/wow-data";
 import type { BuffStateService } from "../character/buff-state.service";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import type { AddonSettingsService } from "../settings/settings.interface";
+import { buildSwitchKey } from "../settings/switch-keys";
 
 /** The trackings of the gathering professions, in the order the table lists them (their wow-data IDs). */
 // The dwarves' Find Treasure too: like the gathering trackings, it is the one a player keeps on
@@ -44,7 +45,7 @@ export class TrackingReminderService {
             const id = this.spells.resolve(listId) ?? listId;
             // Any tracking counts for every other (one category)
             if (this.buffState.hasAura(id)) return NO_TRACKINGS;
-            if (enabledSpells[string.format("%d", listId)] !== false && this.actionBars.isOnBars(id)) onBars.push(id);
+            if (enabledSpells[buildSwitchKey("missingTracking", listId)] !== false && this.actionBars.isOnBars(id)) onBars.push(id);
         }
         return onBars;
     }

@@ -203,12 +203,12 @@ describe("the reagents of a priest in the table", () => {
     it("are stored only where they differ from the default", () => {
         const world = createWorld((state) => setUpPriest(state, false));
         switchInTable(world, HOLY_CANDLE_PRAYER_OF_FORTITUDE, false);
-        // Kept for the spell's row, by its ID in the list
+        // Kept for the spell's row, by its ID in the list, as the Consumables tab's
         const enabledSpells = world.getSavedSettings()?.enabledSpells as Record<string, boolean | undefined>;
-        expect(enabledSpells[`${PRAYER_OF_FORTITUDE.id}`]).toBe(false);
+        expect(enabledSpells[`consumable:${PRAYER_OF_FORTITUDE.id}`]).toBe(false);
         switchInTable(world, HOLY_CANDLE_PRAYER_OF_FORTITUDE, true);
         const afterwards = world.getSavedSettings()?.enabledSpells as Record<string, boolean | undefined>;
-        expect(afterwards[`${PRAYER_OF_FORTITUDE.id}`]).toBeUndefined();
+        expect(afterwards[`consumable:${PRAYER_OF_FORTITUDE.id}`]).toBeUndefined();
     });
 });
 

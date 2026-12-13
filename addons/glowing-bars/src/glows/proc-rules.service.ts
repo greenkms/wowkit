@@ -13,6 +13,7 @@ import {
     buildNameKey,
 } from "@wowkit/wow";
 import type { AddonSettingsService } from "../settings/settings.interface";
+import { buildProcSwitchKey } from "../settings/switch-keys";
 import { ProcConditionChecks } from "./proc-condition-checks";
 import type { ConvertContext } from "./proc-rows-convert";
 import type { ProcRow, SavedProcRows } from "./proc-rows.interface";
@@ -114,7 +115,7 @@ export class ProcRulesService {
 
     /** The switch of the row on the Procs tab: its spell's for a row of no name, else its group's ("group:Revenge:dodge"). */
     findRowSwitchKey(row: ProcRow): string {
-        return row.name === undefined ? string.format("%d", row.spellId) : this.findSwitchKey(row);
+        return row.name === undefined ? buildProcSwitchKey(row.spellId) : this.findSwitchKey(row);
     }
 
     /** Was the spell marked when its rules were converted: may its rows glow otherwise than the old rules did? */
@@ -376,7 +377,7 @@ export class ProcRulesService {
         return {
             findSpellKey: (id: number) => this.findSpellKey(id),
             isGroupOff: (id: number, group: string) => this.isGroupOff(id, group),
-            isSpellOff: (id: number) => this.settings.get("enabledSpells")[string.format("%d", id)] === false,
+            isSpellOff: (id: number) => this.settings.get("enabledSpells")[buildProcSwitchKey(id)] === false,
         };
     }
 

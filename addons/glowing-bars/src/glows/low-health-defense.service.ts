@@ -22,6 +22,7 @@ import type { StyleService } from "../settings/style.service";
 import { findWords } from "../tick/message-words";
 import { createWhenState, isTalentTreeOn, readWhenState } from "../tick/when-state";
 import { findLowHealthRow } from "../settings/settings.constants";
+import { buildProcSwitchKey } from "../settings/switch-keys";
 import { findGlowTargets } from "./glow-place";
 import type { GlowCuesService } from "./glow-cues.service";
 
@@ -106,7 +107,7 @@ export class LowHealthDefenseService {
         if (!this.settings.get("isProcEnabled") || this.settings.get("isDisabled") || this.idle.shouldStayIdle(false)) return undefined;
         for (const listId of this.glowCues.listLowHealthIds()) {
             // Its own row's switch: the spell's row is a proc rule's
-            if (this.settings.get("enabledSpells")[string.format("%d", findLowHealthRow(listId))] === false) continue;
+            if (this.settings.get("enabledSpells")[buildProcSwitchKey(findLowHealthRow(listId))] === false) continue;
             const spellId = this.spells.resolve(listId);
             if (spellId === undefined || !this.actionBars.isOnBars(spellId) || this.glowCues.isOnCooldown(spellId)) continue;
             this.rowId = findLowHealthRow(listId);

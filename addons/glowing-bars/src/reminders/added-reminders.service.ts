@@ -19,6 +19,7 @@ import type { BuffStateService } from "../character/buff-state.service";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import { findReagentRowEntry, type ReagentsService } from "../reagents/reagents.service";
 import type { AddonSettingsService, AddableType } from "../settings/settings.interface";
+import { buildSwitchKey } from "../settings/switch-keys";
 import type { FedBuffsService } from "./fed-buffs.service";
 import type { CoveredWeaponButton } from "./reminders.interface";
 import type { StyleService } from "../settings/style.service";
@@ -123,7 +124,7 @@ export class AddedRemindersService {
         for (const id of this.addedSpells.listAdded("lowReagent")) {
             const spellId = this.spells.resolve(id);
             const name = this.reagents.findTooltipReagent(id);
-            if (spellId === undefined || name === undefined || enabledSpells[string.format("%d", id)] === false) continue;
+            if (spellId === undefined || name === undefined || enabledSpells[buildSwitchKey("lowReagent", id)] === false) continue;
             const count = this.bags.getItemCountByName(name);
             const isLow = this.reagents.isLow(count, findReagentRowEntry(id));
             if (isLow && !low.some((other) => isSameName(other.name, name))) low.push({ spellId, name, count });
@@ -139,7 +140,7 @@ export class AddedRemindersService {
         const found: number[] = [];
         const enabledSpells = this.settings.get("enabledSpells");
         for (const id of added) {
-            if (enabledSpells[string.format("%d", id)] === false) continue;
+            if (enabledSpells[buildSwitchKey(reminderType, id)] === false) continue;
             const learned = this.spells.resolve(id) ?? id;
             const isOnBars = this.fedBuffs.isFedSpell(learned)
                 ? this.fedBuffs.isOnBarsWithSome(learned)

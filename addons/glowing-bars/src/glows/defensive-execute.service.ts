@@ -18,6 +18,7 @@ import { Warrior } from "@wowkit/wow-data";
 import type { IdleService } from "../character/idle.service";
 import type { AddonLocale } from "../locale/locale.interface";
 import { DEFENSIVE_EXECUTE_ROW } from "../settings/settings.constants";
+import { buildProcSwitchKey } from "../settings/switch-keys";
 import { readMessagePlace } from "../settings/message-place";
 import type { AddonSettingsService, Style } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
@@ -98,7 +99,7 @@ export class DefensiveExecuteService {
     private findExecute(): number | undefined {
         if (this.player.getClassToken() !== "WARRIOR" || !this.player.hasEnemyTarget()) return undefined;
         if (!this.settings.get("isProcEnabled") || this.settings.get("isDisabled") || this.idle.shouldStayIdle(false)) return undefined;
-        if (this.settings.get("enabledSpells")[string.format("%d", DEFENSIVE_EXECUTE_ROW)] === false) return undefined;
+        if (this.settings.get("enabledSpells")[buildProcSwitchKey(DEFENSIVE_EXECUTE_ROW)] === false) return undefined;
         // With the proc rules on, its built-in row lights it (see HiddenRulesService)
         if (this.settings.get("shouldUseProcRules")) return undefined;
         const spellId = this.spells.resolve(Warrior.Execute);

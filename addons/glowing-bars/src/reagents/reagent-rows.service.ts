@@ -5,6 +5,7 @@
 import type { OnReady } from "@wowkit/core";
 import type { AddonSettingsService } from "../settings/settings.interface";
 import type { StyleService } from "../settings/style.service";
+import { buildSwitchKey } from "../settings/switch-keys";
 import { findReagentRowEntry, type ReagentsService } from "./reagents.service";
 import { REAGENTS } from "./reagents.constants";
 
@@ -26,8 +27,8 @@ export class ReagentRowsService implements OnReady {
             const limit = belowLimits[`lowReagent:${item}`];
             const look = spellStyles[`lowReagent:${this.styles.getSpellKey(reagent.spells[0]!)}`];
             for (const listId of this.reagents.listRowIds(reagent)) {
-                const key = string.format("%d", listId);
-                if (wasOff[item] === false) enabledSpells[key] ??= false;
+                // The Consumables tab's switch (see splitTabSwitches, which ran before)
+                if (wasOff[item] === false) enabledSpells[buildSwitchKey("lowReagent", listId)] ??= false;
                 if (limit !== undefined) belowLimits[`lowReagent:${findReagentRowEntry(listId)}`] ??= limit;
                 if (look !== undefined) spellStyles[`lowReagent:${this.styles.getSpellKey(listId)}`] ??= look;
             }

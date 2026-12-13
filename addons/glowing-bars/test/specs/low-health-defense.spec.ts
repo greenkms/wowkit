@@ -89,7 +89,7 @@ describe("the row of Templar's Bulwark at low health", () => {
         const saved = world.getSavedSettings()!;
         expect((saved.spellStyles as Record<string, unknown>)["proc:Templar's Bulwark"]).toBe(undefined);
         expect((saved.spellStyles as Record<string, { glowPercent?: number }>)["proc:-" + String(BULWARK.id)]?.glowPercent).toBe(50);
-        expect((saved.enabledSpells as Record<string, boolean>)["-" + String(BULWARK.id)]).toBe(false);
+        expect((saved.enabledSpells as Record<string, boolean>)["proc:-" + String(BULWARK.id)]).toBe(false);
         expect(world.glowsOn(1)).toBe(0);
     });
 });

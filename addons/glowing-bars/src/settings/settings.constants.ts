@@ -16,6 +16,7 @@ import type {
 import { repairRoundGlow } from "./round-glow";
 import { createViewSettings, repairViewSettings } from "./view-settings";
 import { findUpdateMs, UPDATE_RATES } from "./update-rate.constants";
+import { splitTabSwitches } from "./switch-keys";
 
 /** The global the TOC saves per character (## SavedVariablesPerCharacter). */
 export const SAVED_VARIABLES_NAME = "GlowingBarsCharDB";
@@ -67,6 +68,7 @@ const COOLDOWN_SWITCHES = {
     areUtilityLooksMoved: false,
     areReagentRowsSplit: false,
     areLowHealthRowsMoved: false,
+    areTabSwitchesSplit: false,
 } as const;
 
 /**
@@ -326,6 +328,7 @@ export function repairSettings(values: AddonSettings): void {
     // Whatever goes wrong with old settings, the addon still loads: what was not converted is the default
     tryCall(() => convertOldSettings(values));
     splitTrackedBars(values);
+    splitTabSwitches(values);
     convertDebuffSwitch(values);
     // A choice no longer known is the default again
     const defaults = createDefaultSettings();
