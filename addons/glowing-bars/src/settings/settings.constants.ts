@@ -365,8 +365,8 @@ export function repairSettings(values: AddonSettings): void {
 
 /**
  * The settings each character keeps apart from its profile: a copy of another's profile or a reset leaves them. Its own
- * are what it learned as it played, the state of its welcome and of its Cooldown Manager, the table's view, and the
- * switch that turns the addon off on it. The moves of saved settings that touch them run for each
+ * are what it learned as it played, the state of its welcome and of its Cooldown Manager, the table's view, the minimap
+ * button (LibDBIcon-1.0 holds its table all along), and the switch that turns the addon off on it. The moves of saved settings that touch them run for each
  * character; those of a profile's settings travel with the profile, into a copy too.
  */
 export const CHARACTER_KEYS: (keyof AddonSettings)[] = [
@@ -387,6 +387,7 @@ export const CHARACTER_KEYS: (keyof AddonSettings)[] = [
     "isTableAdvanced",
     "tableTab",
     "shownUnlearned",
+    "minimapIcon",
 ];
 
 /**

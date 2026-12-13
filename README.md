@@ -135,6 +135,19 @@ What gets generated from `Blizzard_APIDocumentationGenerated`:
 Where the docs are wrong or incomplete (overloads such as `SetPoint("CENTER")`, `C_Timer.NewTicker`'s return
 type), fix it with `SIGNATURE_OVERRIDES` in the generator or extra overloads in `wow-manual.d.ts`.
 
+### Lua libraries
+
+Glowing Bars ships LibDBIcon-1.0 for its minimap button, with the three libraries it needs (LibStub, CallbackHandler-1.0,
+LibDataBroker-1.1). They are committed in `addons/glowing-bars/addon/Libs/`, fetched from LibDBIcon's WowAce repository
+at the tag pinned in `package.json` (`wowLibraries`), which carries all four:
+
+```sh
+pnpm fetch:libs:latest   # pins the newest tag in package.json and fetches its files into addon/Libs/
+```
+
+(`pnpm fetch:libs` re-fetches the tag that is already pinned.) `Libs/README.md` lists their versions and licenses: they keep
+their own authors' terms, not this repository's MIT license.
+
 ### TypeScriptToLua notes
 
 - `noImplicitSelf` is on: plain functions and namespace functions are called with `.`, interface methods with `:`.

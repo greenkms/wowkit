@@ -20,6 +20,7 @@ import { FAQS } from "./faq.generated";
 import { BASIC_WINDOW_WIDTH, WINDOW_HEIGHT } from "./style-table.constants";
 import { findUpdateMs, UPDATE_RATES, UPDATE_STEP_MS } from "../settings/update-rate.constants";
 import { MESSAGE_SLIDERS } from "../settings/message-place";
+import { changeMinimapButtonShown, MINIMAP_ICON_KEY } from "../settings/view-settings";
 
 /** How the messages come and go. */
 const MESSAGE_SWITCHES = [
@@ -104,7 +105,15 @@ export class RemindersPage implements OptionsPage {
             this.locale.getText("OPT_TOOLTIP_IDS"),
             this.locale.getText("TIP_TOOLTIP_IDS"),
         );
-        this.reminderControls.addSwitch(tab, "isMinimapButtonShown", "OPT_MINIMAP_BUTTON", "TIP_MINIMAP_BUTTON");
+        this.controls.addCheckbox(
+            tab,
+            "isMinimapButtonShown",
+            this.locale.getText("OPT_MINIMAP_BUTTON"),
+            this.locale.getText("TIP_MINIMAP_BUTTON"),
+            true,
+            () => this.settings.get(MINIMAP_ICON_KEY)?.hide !== true,
+            (isChecked) => changeMinimapButtonShown(this.settings, isChecked),
+        );
         this.animationSection.addAnimationSection(tab);
         this.reminderControls.addHeader(tab, "HDR_CHARACTER");
         this.controls.addCheckbox(

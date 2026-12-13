@@ -28,8 +28,7 @@ type FeatureKey =
     | "isOldRankEnabled"
     | "isLowReagentEnabled"
     | "isReadyCooldownEnabled"
-    | "isProcEnabled"
-    | "isMinimapButtonShown";
+    | "isProcEnabled";
 
 export class ReminderControlsService {
     constructor(

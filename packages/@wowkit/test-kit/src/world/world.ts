@@ -17,6 +17,7 @@ import { installSpells } from "./install-spells";
 import { installUi, type FakeMenuChoice } from "./install-ui";
 import { readChoiceList } from "./choice-list";
 import { installUnits } from "./install-units";
+import { loadAddon } from "./load-addon";
 
 /** A row of the settings window. */
 type OptionFake = FakeFrame & { optionVariable?: string; optionLabel?: string; applyOption?: (this: void, value?: unknown) => void };
@@ -84,13 +85,6 @@ export interface World {
 function isMaskedDark(glow: FakeFrame): boolean {
     const art = [glow.ProcStartFlipbook, glow.ProcLoopFlipbook].filter((each) => each !== undefined);
     return art.length > 0 && !art.every((each) => isShownThroughMasks(each!));
-}
-
-function loadAddon(): void {
-    const [chunk, error] = loadfile(config.addonPath);
-    if (chunk === undefined) throw new Error(`cannot load the addon from "${config.addonPath}": ${error}`);
-    // The game runs each addon file with (addonName, addonTable)
-    (chunk as (...args: unknown[]) => unknown)(config.addonName, {});
 }
 
 /**

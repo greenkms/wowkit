@@ -19,9 +19,18 @@
     "branch": "forever",
     "commit": "d9c22e32cb240afb82bb2ecefbb78ef935333f59"
   },
+  "wowLibraries": {
+    "repository": "https://repos.wowace.com/wow/libdbicon-1-0",
+    "tag": "v12.1.2",
+    "addons": [
+      "addons/glowing-bars"
+    ]
+  },
   "scripts": {
     "fetch:wow-ui": "node scripts/fetch-wow-ui-source.ts",
     "fetch:wow-ui:latest": "node scripts/fetch-wow-ui-source.ts --latest",
+    "fetch:libs": "node scripts/fetch-wow-libraries.ts",
+    "fetch:libs:latest": "node scripts/fetch-wow-libraries.ts --latest",
     "gen:types": "node scripts/generate-wow-types.ts",
     "gen:data": "node scripts/generate-wow-data.ts",
     "build": "pnpm -r --workspace-concurrency=1 build",

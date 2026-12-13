@@ -117,6 +117,16 @@ export type RoundGlowOn = "round" | "consolePort" | "all";
 export type CooldownManagerAccess = "full" | "readOnly" | "off";
 export type CooldownManagerIcons = "hide" | "show";
 
+/**
+ * The table LibDBIcon-1.0 reads and writes as it is, so a tool that tidies up the minimap can hide the button for good
+ * (it sets `hide`, as the addon's own switch does).
+ */
+export interface MinimapIcon {
+    hide: boolean;
+    /** Where around the minimap the button is, in degrees counterclockwise from its right (225: bottom left). */
+    minimapPos: number;
+}
+
 export interface AddonSettings {
     isDisabled: boolean;
     /** How big the messages at the top of the screen are, in percent. */
@@ -274,10 +284,12 @@ export interface AddonSettings {
     tableTab: TableTab;
     /** The tabs of the table that list the spells not learned yet too (Show unlearned spells); by default none does. */
     shownUnlearned: { [tab in TableTab]?: boolean };
-    /** The button at the edge of the minimap that opens the table and the settings; on by default. */
-    isMinimapButtonShown: boolean;
-    /** Where around the minimap that button is, in degrees counterclockwise from its right (225: bottom left). */
-    minimapButtonAngle: number;
+    /**
+     * The button at the edge of the minimap that opens the table and the settings, as LibDBIcon-1.0 keeps it: hidden or not
+     * (shown by default), and where around the minimap. Each character's own; not in the defaults, so the repair can make
+     * it of the settings an older version kept.
+     */
+    minimapIcon?: MinimapIcon;
     /** The folders in AddOns with sound files of the player's own (custom1, custom2...), and how many each has. */
     customSoundFolders: CustomSoundFolder[];
     /** The action bars (1 to 8) that glow; only set (false) where the player switched one off. */

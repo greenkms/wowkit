@@ -95,6 +95,9 @@ export function installUi(frames: FrameRegistry, chat: string[]): void {
         GDAPI_REALMTYPE_RP: "RP",
         GDAPI_REALMTYPE_PVP_RP: "RP PvP",
         GUILD_PLAYSTYLE_HARDCORE: "Hardcore",
+        // The game's helpers the libraries an addon ships call (LibStub, CallbackHandler-1.0)
+        strmatch: string.match,
+        securecallfunction: (handler: (this: void, ...args: unknown[]) => unknown, ...args: unknown[]) => handler(...args),
         // Slash commands: the addon adds its handlers here
         SlashCmdList: {},
         // The frames that Escape closes
