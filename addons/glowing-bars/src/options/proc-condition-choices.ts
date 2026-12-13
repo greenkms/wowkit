@@ -3,7 +3,7 @@
 // the Cooldown Manager lists for the spells the player knows).
 import type { CooldownsService, CooldownViewerService, SpellsService } from "@wowkit/wow";
 import type { TextKey } from "../locale/texts.constants";
-import { HIDDEN_TYPES, ITEM_CONDITION_TYPES, PERCENT_TYPES, type ProcConditionType } from "../glows/proc-rules.interface";
+import { HIDDEN_TYPES, isPowerType, ITEM_CONDITION_TYPES, PERCENT_TYPES, type ProcConditionType } from "../glows/proc-rules.interface";
 import { listClassRows } from "../glows/proc-rows.constants";
 import type { ProcCondition, ProcRow } from "../glows/proc-rows.interface";
 
@@ -15,6 +15,8 @@ export const OFFERED_TYPES: ProcConditionType[] = [
     "buffStacks",
     "myHealth",
     "myMana",
+    "myEnergy",
+    "myRage",
     "targetHealth",
     "inRange",
     "instant",
@@ -49,8 +51,15 @@ export const STARTING_POINTS: StartingPoint[] = [
     { text: "START_CUSTOM", conditions: [] },
 ];
 
-/** The first numbers of the types that take one: a percent, combo points (a finisher's 5). */
-const FIRST_NUMBERS: { [conditionType in ProcConditionType]?: number } = { myHealth: 35, myMana: 35, targetHealth: 20, comboPoints: 5 };
+/** The first numbers of the types that take one: a percent, energy or rage, combo points (a finisher's 5). */
+const FIRST_NUMBERS: { [conditionType in ProcConditionType]?: number } = {
+    myHealth: 35,
+    myMana: 35,
+    myEnergy: 40,
+    myRage: 30,
+    targetHealth: 20,
+    comboPoints: 5,
+};
 const FIRST_STACKS = 2;
 /** The Cooldown Manager's groups of buffs (Enum.CooldownViewerCategory: TrackedBuff, TrackedBar). */
 const CDM_BUFF_CATEGORIES = [2, 3];
@@ -93,7 +102,7 @@ export function isSpellPicked(conditionType: ProcConditionType): boolean {
 /** Has the condition what its type needs: its choice, its number? */
 export function isComplete(condition: ProcCondition): boolean {
     if (CHOSEN_TYPES.includes(condition.type) && condition.value === undefined) return false;
-    if (PERCENT_TYPES.includes(condition.type) || condition.type === "comboPoints")
+    if (PERCENT_TYPES.includes(condition.type) || isPowerType(condition.type) || condition.type === "comboPoints")
         return condition.value !== undefined && condition.value > 0;
     return condition.type !== "buffStacks" || (condition.stacks ?? 0) >= 1;
 }

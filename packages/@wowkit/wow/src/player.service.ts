@@ -159,6 +159,13 @@ export class PlayerService {
         return raceFile !== undefined && isReadable(raceFile) ? raceFile : undefined;
     }
 
+    /** Does the player's own bar show this power now: a warrior's rage, a rogue's energy, a druid's in Bear or Cat Form? */
+    isPowerShown(power: "energy" | "rage"): boolean {
+        const [didSucceed, powerType] = attemptMulti(() => UnitPowerType("player"));
+        const wanted = power === "energy" ? Enum.PowerType.Energy : Enum.PowerType.Rage;
+        return didSucceed && isReadable(powerType) && powerType === wanted;
+    }
+
     getClassToken(): string | undefined {
         const [, classFile] = UnitClass("player");
         if (classFile !== undefined && isReadable(classFile)) return string.upper(classFile);

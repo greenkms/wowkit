@@ -260,6 +260,11 @@ export interface ClientState {
     isHealthHidden: boolean;
     mana: { current: number; max: number };
     energy: number;
+    rage: number;
+    /** The power the player's bar shows (UnitPowerType): none, by the class (a warrior's rage); a druid's form sets it. */
+    powerType?: number;
+    /** In combat the game may hand the energy and rage as secrets: only a widget (a gate's bar) reads them. */
+    isPowerSecret: boolean;
     comboPoints: number;
     /** Spell ID -> when its cooldown started (game clock) and how long it lasts. */
     cooldowns: { [spellId: number]: { start: number; duration: number } | undefined };
@@ -362,6 +367,8 @@ export function createClientState(): ClientState {
         isHealthHidden: false,
         mana: { current: 1000, max: 1000 },
         energy: 100,
+        rage: 0,
+        isPowerSecret: false,
         comboPoints: 0,
         cooldowns: {},
         playerDebuffs: [],

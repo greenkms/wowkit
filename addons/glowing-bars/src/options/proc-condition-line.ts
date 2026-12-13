@@ -5,7 +5,8 @@ import { connectChoiceMenu, type MenuChoice } from "@wowkit/ui";
 import type { CooldownsService, CooldownViewerService, PlayerService, SpellsService } from "@wowkit/wow";
 import type { AddonLocale } from "../locale/locale.interface";
 import { MAX_GATES } from "../glows/hidden-gates";
-import { ITEM_CONDITION_TYPES, type ProcConditionType } from "../glows/proc-rules.interface";
+import { ITEM_CONDITION_TYPES, POWER_CLASSES, type ProcConditionType } from "../glows/proc-rules.interface";
+import type { TextKey } from "../locale/texts.constants";
 import type { ProcCondition } from "../glows/proc-rows.interface";
 import { CHOSEN_TYPES, createCondition, isBuffType, isCompared, isGated, isSpellPicked, OFFERED_TYPES } from "./proc-condition-choices";
 import { CREATURE_TEXTS, describeType, describeValue, isAtLeast, isSavedAtLeast, ROLE_TEXTS } from "./proc-rule-words";
@@ -50,6 +51,13 @@ const OTHER_NAME_WIDTH = WIDTH.value - OTHER_ID_WIDTH - 38;
 /** A spell's icon in front of its name on the value's button. */
 const ICON_NAME_FORMAT = "|T%d:14:14|t %s";
 
+/** Why a type of the list is greyed: a row on an item, the gates full, no energy or rage, or no forms. */
+function findReason(isSpellOnly: boolean, isFull: boolean, isPowerless: boolean): TextKey {
+    if (isSpellOnly) return "REASON_NEEDS_SPELL";
+    if (isFull) return "REASON_MAX_GATES";
+    return isPowerless ? "REASON_NO_POWER" : "REASON_NO_FORMS";
+}
+
 export class ConditionLine {
     private readonly frame: Frame;
     private readonly not: Button;
@@ -82,7 +90,7 @@ export class ConditionLine {
         connectIdDrop(this.idBox, writeSpellId, () => this.takeId(strtrim(this.idBox.GetText() ?? "")));
         new IdPreview(owner.game.locale, owner.game.spells).attach(this.idBox, this.idBox, OTHER_NAME_WIDTH);
         this.compare = this.createMenuButton(AT.compare, WIDTH.compare, () => this.listCompareChoices());
-        this.number = this.createNumberBox(WIDTH.number, 2, (text) => this.takeNumber(text));
+        this.number = this.createNumberBox(WIDTH.number, 3, (text) => this.takeNumber(text));
         this.meaning = frame.CreateFontString(undefined, "OVERLAY", "GameFontHighlightSmall");
         this.meaning.SetPoint("TOPLEFT", frame, "TOPLEFT", AT.type + 4, -BOX_HEIGHT - 4);
         this.createBin();
@@ -198,17 +206,19 @@ export class ConditionLine {
         const { locale, player } = this.owner.game;
         const others = this.owner.listConditions().filter((other, at) => at !== this.index && isGated(other.type)).length;
         const hasForms = player.listShapeshiftForms().length > 0;
+        const classToken = player.getClassToken() ?? "";
         const isItem = this.owner.isForItem();
         const choices = OFFERED_TYPES.map((offered): MenuChoice => {
             const isFull = isGated(offered) && others >= MAX_GATES;
             const isFormless = offered === "myStance" && !hasForms;
+            const isPowerless = !(POWER_CLASSES[offered]?.includes(classToken) ?? true);
             const isSpellOnly = isItem && !ITEM_CONDITION_TYPES.includes(offered);
             return {
                 label: describeType(offered, locale),
                 isChosen: () => condition.type === offered,
                 choose: () => this.changeType(offered),
-                isDisabled: isFull || isFormless || isSpellOnly,
-                reason: locale.getText(isSpellOnly ? "REASON_NEEDS_SPELL" : isFull ? "REASON_MAX_GATES" : "REASON_NO_FORMS"),
+                isDisabled: isFull || isFormless || isSpellOnly || isPowerless,
+                reason: locale.getText(findReason(isSpellOnly, isFull, isPowerless)),
             };
         });
         const tree = { label: describeType("myTree", locale), isChosen: () => condition.type === "myTree", choose: () => undefined };

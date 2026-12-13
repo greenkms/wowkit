@@ -17,6 +17,9 @@
  *   it fades, see the services of the low health)
  * - myMana: the player's mana is at or below `value` percent (only the game knows, as the health); never for a class with no
  *   mana (a warrior, a rogue)
+ * - myEnergy / myRage: the player has less than `value` energy or rage, 0 to 100; NOT, `value` or more (only the game
+ *   knows in a fight, as the mana). Only while the player's bar shows it: never for a class with none of it (see
+ *   POWER_CLASSES), and a druid's only in Cat or Bear Form
  * - buffStacks: a buff (`value`) is on the player with at least `stacks` stacks; in a fight its icon in the Cooldown Manager
  *   tells, and the game alone compares the number (see HiddenRulesService)
  * - myRole: the player's role in the group (`value`, see GROUP_ROLES: 1 Tank, 2 Healer, 3 Damage), as the group finder or
@@ -43,6 +46,8 @@ export type ProcConditionType =
     | "targetHealth"
     | "myHealth"
     | "myMana"
+    | "myEnergy"
+    | "myRage"
     | "buffStacks"
     | "myRole"
     | "myTree"
@@ -65,6 +70,8 @@ export const PROC_CONDITION_TYPES: ProcConditionType[] = [
     "targetHealth",
     "myHealth",
     "myMana",
+    "myEnergy",
+    "myRage",
     "buffStacks",
     "myRole",
     "myTree",
@@ -113,12 +120,30 @@ export interface BuiltInProcRule extends ProcRule {
  * The kinds whose answer only the game may know (a glow it fades, or one it lets through): the engine of the ticks leaves
  * them to their own services, and their glow can only light, with no sound, repeat or glow time.
  */
-export const HIDDEN_TYPES: ProcConditionType[] = ["targetHealth", "myHealth", "myMana", "buffStacks"];
+export const HIDDEN_TYPES: ProcConditionType[] = ["targetHealth", "myHealth", "myMana", "myEnergy", "myRage", "buffStacks"];
+
+/** The kinds on the player's energy or rage, a number of 0 to 100, and the classes that have it. */
+export const POWER_CLASSES: { [conditionType in ProcConditionType]?: string[] } = {
+    myEnergy: ["ROGUE", "DRUID"],
+    myRage: ["WARRIOR", "DRUID"],
+};
+
+/** Is it a kind on the player's energy or rage? */
+export function isPowerType(conditionType: ProcConditionType): boolean {
+    return POWER_CLASSES[conditionType] !== undefined;
+}
+
+/** The power a kind on the energy or rage asks about. */
+export function findPowerName(conditionType: ProcConditionType): "energy" | "rage" {
+    return conditionType === "myEnergy" ? "energy" : "rage";
+}
 
 /** What a row on an item may ask: nothing of a spell (its range, cost, cast time, being usable), nor of a fight's events. */
 export const ITEM_CONDITION_TYPES: ProcConditionType[] = [
     "myHealth",
     "myMana",
+    "myEnergy",
+    "myRage",
     "buff",
     "buffStacks",
     "myRole",
@@ -138,6 +163,8 @@ export const VALUE_TYPES: ProcConditionType[] = [
     "targetHealth",
     "myHealth",
     "myMana",
+    "myEnergy",
+    "myRage",
     "buffStacks",
     "myRole",
     "myTree",

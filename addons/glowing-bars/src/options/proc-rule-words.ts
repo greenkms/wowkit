@@ -7,7 +7,7 @@ import { findTreeName } from "./talent-tree-names";
 import type { AddonLocale } from "../locale/locale.interface";
 import type { TextKey } from "../locale/texts.constants";
 import { CREATURE_TYPES, GROUP_ROLES } from "../glows/proc-rules.constants";
-import { findRuleStacks, PERCENT_TYPES, type ProcConditionType, type ProcRule } from "../glows/proc-rules.interface";
+import { findRuleStacks, isPowerType, PERCENT_TYPES, type ProcConditionType, type ProcRule } from "../glows/proc-rules.interface";
 import type { ProcCondition, ProcRuleSet } from "../glows/proc-rows.interface";
 
 /** The name of each type, in the editor's type box and before its value in the words. */
@@ -25,6 +25,8 @@ const TYPE_TEXTS: { [conditionType in ProcConditionType]: TextKey } = {
     targetHealth: "COND_TARGET_HEALTH",
     myHealth: "COND_MY_HEALTH",
     myMana: "COND_MY_MANA",
+    myEnergy: "COND_MY_ENERGY",
+    myRage: "COND_MY_RAGE",
     buffStacks: "COND_BUFF_STACKS",
     myRole: "COND_ROLE",
     myTree: "COND_TREE",
@@ -94,7 +96,7 @@ export function describeCondition(rule: ProcRule, locale: AddonLocale, spells: S
 /** What a condition of a proc row says (as describeCondition): "not" in front of a negated one, a compare turned round. */
 export function describeProcCondition(condition: ProcCondition, locale: AddonLocale, spells: SpellsService): string {
     const { type: asked, value } = condition;
-    if (isSavedAtLeast(asked) || PERCENT_TYPES.includes(asked)) return describeCompared(condition, locale, spells);
+    if (isSavedAtLeast(asked) || PERCENT_TYPES.includes(asked) || isPowerType(asked)) return describeCompared(condition, locale, spells);
     const name = describeType(asked, locale);
     const words =
         asked === "buff" || asked === "myStance" || asked === "spellReady" || VALUED_BY_LIST.includes(asked)
@@ -107,24 +109,27 @@ export function describeProcCondition(condition: ProcCondition, locale: AddonLoc
 const VALUED_BY_LIST: ProcConditionType[] = ["targetType", "myRole", "myTree"];
 
 /**
- * A condition with a number, its compare written out: "Heating Up: below 3 stacks (0–2)", "My health 35% or more", "Combo
- * points: 5 or more".
+ * A condition with a number, its compare written out: "Heating Up: below 3 stacks (0–2)", "My health 35% or more", "My
+ * energy below 40", "Combo points: 5 or more".
  */
 function describeCompared(condition: ProcCondition, locale: AddonLocale, spells: SpellsService): string {
     const isAtLeastAsked = isAtLeast(condition);
-    if (condition.type === "comboPoints") {
-        const text = isAtLeastAsked ? "COMBO_AT_LEAST" : "COMBO_BELOW";
-        return string.format(locale.getText(text), describeType(condition.type, locale), condition.value ?? 1);
-    }
     if (condition.type !== "buffStacks") {
-        const text = isAtLeastAsked ? "PERCENT_AT_LEAST" : "PERCENT_BELOW";
-        return string.format(locale.getText(text), describeType(condition.type, locale), condition.value ?? 0);
+        const [atLeast, below] = findCompareTexts(condition.type);
+        const value = condition.value ?? (condition.type === "comboPoints" ? 1 : 0);
+        return string.format(locale.getText(isAtLeastAsked ? atLeast : below), describeType(condition.type, locale), value);
     }
     const buff = describeValue("buff", condition.value, locale, spells);
     const stacks = math.max(1, math.floor(condition.stacks ?? 1));
     if (isAtLeastAsked) return string.format(locale.getText("STACKS_AT_LEAST"), buff, stacks);
     const range = stacks > 1 ? string.format("0–%d", stacks - 1) : "0";
     return string.format(locale.getText("STACKS_BELOW"), buff, stacks, range);
+}
+
+/** The words of a number's compare, at least and below: of combo points, energy or rage, or a percent. */
+function findCompareTexts(conditionType: ProcConditionType): [atLeast: TextKey, below: TextKey] {
+    if (conditionType === "comboPoints") return ["COMBO_AT_LEAST", "COMBO_BELOW"];
+    return isPowerType(conditionType) ? ["POWER_AT_LEAST", "POWER_BELOW"] : ["PERCENT_AT_LEAST", "PERCENT_BELOW"];
 }
 
 /** What a rule set says: its conditions, AND between them ("Buff up: Shadow Trance AND not In range"). */

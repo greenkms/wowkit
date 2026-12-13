@@ -56,14 +56,14 @@ Your Rotation.
   gear. A row is a spell or an item (added by its ID, name or link, shift-clicked or dragged in), with a name if you
   like, so one spell can have several rows, each with its own look: `Fire Blast (Heating Up)`. It glows while one of its
   rule sets holds; a rule set holds while all its conditions do, and `not` turns one round. The conditions: Usable,
-  Spell off cooldown, Buff up, Buff stacks, My health, My mana, Target health, In range, Instant now, Free now, Target
-  (a creature type), After block, dodge or parry, Target dodged, Combo points, My role, My stance or form; a row's Talent
-  and When columns do the rest. In a fight the game hides health, mana and stacks: there the glow fades in where they
-  fit (3 of them at most in a rule set). Each rule set can be switched off, or write to the chat what the game hides of
-  it in a fight; a built-in row you changed has Defaults. The addon's rows come with it (Evocation and the mana gems at
-  low mana, Fire Blast until Heating Up has 3 stacks, a Healthstone at low health); with a config already, the new ones
-  are offered on the Procs tab. Old rules are converted once (Restore my old rules makes them again), and a proc's
-  tooltip says why it glows.
+  Spell off cooldown, Buff up, Buff stacks, My health, My mana, My energy, My rage, Target health, In range, Instant now,
+  Free now, Target (a creature type), After block, dodge or parry, Target dodged, Combo points, My role, My stance or
+  form; a row's Talent and When columns do the rest. In a fight the game hides health, mana, energy, rage and stacks:
+  there the glow fades in where they fit (3 of them at most in a rule set). Each rule set can be switched off, or write
+  to the chat what the game hides of it in a fight; a built-in row you changed has Defaults. The addon's rows come with
+  it (Evocation and the mana gems at low mana, Fire Blast until Heating Up has 3 stacks, a Healthstone at low health);
+  with a config already, the new ones are offered on the Procs tab. Old rules are converted once (Restore my old rules
+  makes them again), and a proc's tooltip says why it glows.
 - **Old ranks**: a spell on your action bars that is a lower rank than the one you know glows, quietly. A spell in a macro doesn't count.
 - Quiet while dead, mounted or on a flight path, each with its own switch on the General tab (on by default), and, when switched on, resting in town.
 - The glow runs around the button; in the table's Animation column, for each type or spell, it can be a clean line

@@ -1,5 +1,5 @@
 // The rule sets of the proc rows with conditions only the game decides in a fight (beta): a buff's stacks, the player's
-// health or mana, the target's health. Each such rule set draws a glow of its own when its readable conditions hold, and
+// health, mana, energy or rage, the target's health. Each such rule set draws a glow of its own when its readable conditions hold, and
 // each of those conditions puts a gate on it (see hidden-gates.ts): the game shows the glow only where the hidden number
 // fits. Whenever a number cannot be told, or a gate cannot be made, it stays dark: never a glow by a guess. A row a rule
 // set the addon can read lit already has nothing to add; another row of the spell glows beside it. Each glows in its row's
@@ -9,6 +9,7 @@ import { Interval } from "@wowkit/core";
 import {
     findButtonKeyItem,
     isOutOfItem,
+    isReadable,
     readPlayerAuraStacks,
     tryCall,
     type ActionBarsService,
@@ -32,7 +33,7 @@ import { createWhenState, isTalentTreeOn, readWhenState } from "../tick/when-sta
 import type { GlowCuesService } from "./glow-cues.service";
 import { findGlowTargets } from "./glow-place";
 import { applyGates, MAX_GATES, type FrameGates, type GateSpec } from "./hidden-gates";
-import { PERCENT_TYPES } from "./proc-rules.interface";
+import { findPowerName, isPowerType, PERCENT_TYPES } from "./proc-rules.interface";
 import type { ProcRulesService } from "./proc-rules.service";
 import { describeRowSpell, findLookRow, type LookRowGame } from "./proc-look-row";
 import type { EngineCondition, EngineRow, EngineRuleSet } from "./proc-rows-engine";
@@ -123,7 +124,8 @@ export class HiddenRulesService {
         const gated = ruleSet.conditions.filter((condition) => isGameDecided(condition));
         if (ruleSet.isOff === true || gated.length === 0 || gated.length > MAX_GATES) return false;
         const percent = gated.find((condition) => PERCENT_TYPES.includes(condition.type));
-        const spellId = this.findHoldingSpell(row.spellId, ruleSet, gated, percent !== undefined);
+        const isOnBars = gated.some((condition) => condition.type !== "buffStacks");
+        const spellId = this.findHoldingSpell(row.spellId, ruleSet, gated, isOnBars);
         if (spellId === undefined) return false;
         const style = this.styles.getStyle("proc", rowId);
         if (!readWhenState(this.player, this.whenState)[style.when] || !isTalentTreeOn(this.player, style.talentTree)) return false;
@@ -142,22 +144,22 @@ export class HiddenRulesService {
     }
 
     /** The spell the rule set may light, with its units there and its readable conditions holding; undefined when not. */
-    private findHoldingSpell(listId: number, ruleSet: EngineRuleSet, gated: EngineCondition[], isOnPercent: boolean): number | undefined {
-        const spellId = this.findReadySpell(listId, isOnPercent);
+    private findHoldingSpell(listId: number, ruleSet: EngineRuleSet, gated: EngineCondition[], isOnBars: boolean): number | undefined {
+        const spellId = this.findReadySpell(listId, isOnBars);
         if (spellId === undefined || !gated.every((condition) => this.hasUnit(condition))) return undefined;
         this.checkedSpell = spellId;
         return readRuleSet(ruleSet, this.checkSpellCondition) === true ? spellId : undefined;
     }
 
     /**
-     * The spell the rule set may light: off its cooldown; one on a percent learned and
-     * on a bar. One on stacks need not be on a bar: its icon in the Cooldown Manager glows too (a buff's own, Unsealed Wrath).
+     * The spell the rule set may light: off its cooldown; one on a percent, energy or rage learned
+     * and on a bar. One on stacks need not be on a bar: its icon in the Cooldown Manager glows too (a buff's own, Unsealed Wrath).
      */
-    private findReadySpell(listId: number, isOnPercent: boolean): number | undefined {
+    private findReadySpell(listId: number, isOnBars: boolean): number | undefined {
         // An item's key (a row on an item) stands for the item: on its buttons, off its own cooldown
         const itemKey = findButtonKeyItem(listId) !== undefined ? listId : undefined;
-        const spellId = this.spells.resolve(listId) ?? itemKey ?? (isOnPercent ? undefined : listId);
-        if (spellId === undefined || (isOnPercent && !this.actionBars.isOnBars(spellId))) return undefined;
+        const spellId = this.spells.resolve(listId) ?? itemKey ?? (isOnBars ? undefined : listId);
+        if (spellId === undefined || (isOnBars && !this.actionBars.isOnBars(spellId))) return undefined;
         return this.glowCues.isOnCooldown(spellId) ? undefined : spellId;
     }
 
@@ -165,6 +167,8 @@ export class HiddenRulesService {
     private hasUnit(condition: EngineCondition): boolean {
         if (condition.type === "targetHealth") return this.player.hasEnemyTarget();
         if (condition.type === "myMana" && NO_MANA_CLASSES.includes(this.player.getClassToken() ?? "")) return false;
+        // Energy or rage only while the bar shows it: a druid's rage in caster form is a 0 that means nothing
+        if (isPowerType(condition.type) && !this.player.isPowerShown(findPowerName(condition.type))) return false;
         return condition.type === "buffStacks" || !this.player.isDead();
     }
 
@@ -172,7 +176,12 @@ export class HiddenRulesService {
     private readGates(conditions: EngineCondition[]): GateSpec[] | undefined {
         const specs: GateSpec[] = [];
         for (const condition of conditions) {
-            const spec = condition.type === "buffStacks" ? this.readStacksGate(condition) : this.readPercentGate(condition);
+            const spec =
+                condition.type === "buffStacks"
+                    ? this.readStacksGate(condition)
+                    : isPowerType(condition.type)
+                      ? this.readPowerGate(condition)
+                      : this.readPercentGate(condition);
             if (spec === undefined) return undefined;
             specs.push(spec);
         }
@@ -190,6 +199,16 @@ export class HiddenRulesService {
         // A buff that is there has a stack: at 1 its aura is enough, and fewer than 1 never holds
         if (threshold <= 1) return isBelow ? undefined : { threshold, isBelow, value: threshold, isOpen: true };
         return { threshold, isBelow, value: stacks.count, isOpen: false };
+    }
+
+    /** Below the energy or rage (NOT: that or more): a plain number compared here, a secret one by the game. */
+    private readPowerGate(condition: EngineCondition): GateSpec | undefined {
+        const value = this.curves.readHiddenPower(findPowerName(condition.type));
+        if (value === undefined) return undefined;
+        const threshold = condition.value ?? 0;
+        const isBelow = condition.isNot !== true;
+        if (!isReadable(value)) return { threshold, isBelow, value, isOpen: false };
+        return value < threshold === isBelow ? { threshold, isBelow, value, isOpen: true } : undefined;
     }
 
     /** At or below the percent (NOT: above it), by the hidden percent: only the game compares it. */

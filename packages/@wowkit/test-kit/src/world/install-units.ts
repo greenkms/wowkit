@@ -3,7 +3,7 @@
 import { POWER, findPartyMember, type ClientState, type FakePartyMember } from "./client-state";
 import { clearGlobal, defineGlobals, defineNamespace } from "./define";
 import { judgeOptions } from "./macro-options";
-import { isSecretValue, SECRET_VALUE } from "./secret-value";
+import { createSecretNumber, isSecretValue, SECRET_VALUE } from "./secret-value";
 
 export { SECRET_VALUE };
 
@@ -31,6 +31,12 @@ export function installUnits(state: ClientState): void {
         return findPartyMember(state, unit);
     }
 
+    /** The power the player's bar shows: as set (a druid's form), else the class's (a warrior's rage, a rogue's energy). */
+    function findPlayerPower(): number {
+        const token = state.character.token;
+        return state.powerType ?? (token === "WARRIOR" ? POWER.Rage : token === "ROGUE" ? POWER.Energy : POWER.Mana);
+    }
+
     /** nameplate1..n are the enemies around that fight the player. */
     function isNameplate(unit: UnitToken): boolean {
         const [digit] = string.match(unit, "^nameplate(%d+)$");
@@ -55,7 +61,10 @@ export function installUnits(state: ClientState): void {
     function readPower(unit: UnitToken, powerType?: Enum.PowerType): number | undefined {
         if (unit !== "player") return 0;
         if (powerType === undefined || powerType === POWER.Mana) return state.isHealthHidden ? undefined : state.mana.current;
-        if (powerType === POWER.Energy) return state.energy;
+        if (powerType === POWER.Energy || powerType === POWER.Rage) {
+            const power = powerType === POWER.Energy ? state.energy : state.rage;
+            return state.isPowerSecret ? createSecretNumber(power) : power;
+        }
         if (powerType === 4) return state.comboPoints;
         return 0;
     }
@@ -151,7 +160,8 @@ export function installUnits(state: ClientState): void {
                       : state.mana.max
                   : 100) as number,
         GetComboPoints: () => state.comboPoints,
-        UnitPowerType: (unit) => $multi(findMember(unit)?.power ?? 0, "POWER", undefined, undefined, undefined),
+        UnitPowerType: (unit) =>
+            $multi(unit === "player" ? findPlayerPower() : (findMember(unit)?.power ?? 0), "POWER", undefined, undefined, undefined),
         UnitAffectingCombat: (unit) =>
             unit === "player" ? state.isInCombat : unit === "target" && state.target?.isAttackingPlayer === true,
         InCombatLockdown: () => state.isInCombat,

@@ -49,6 +49,15 @@ export class ValueCurvesService {
     }
 
     /**
+     * The player's energy or rage, as the client hands it: a plain number, or in a fight perhaps a secret only a gate reads
+     * (see glow-gate.utils); undefined when the client cannot tell.
+     */
+    readHiddenPower(power: "energy" | "rage"): number | undefined {
+        const powerType = power === "energy" ? Enum.PowerType.Energy : Enum.PowerType.Rage;
+        return attempt(UnitPower, "player", powerType) as number | undefined;
+    }
+
+    /**
      * The percent in whole numbers, 0 to 100 over the client's 0 to 1: steps, so that a gate's bar of one percent (see
      * glow-gate.utils) is full or empty, never part of the way (35.5% is 35).
      */
