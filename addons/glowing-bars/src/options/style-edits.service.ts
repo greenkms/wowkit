@@ -349,9 +349,16 @@ export class StyleEditsService {
         const listId = row.listId ?? row.sharesIdOf;
         const isChanged =
             row.isAdded === true
-                ? row.spellId !== undefined && this.addedSpells.changeAdded(row.spellId, spellId, row.reminderType as AddableType)
+                ? row.spellId !== undefined && this.changeAddedId(row.spellId, spellId, row.reminderType as AddableType)
                 : listId !== undefined && this.addedSpells.changeOverride(listId, spellId);
         if (!isChanged) this.showUnknown(spellId);
+    }
+
+    /** Gives an added spell another ID (a proc with its row). False when the client knows no spell by it. */
+    private changeAddedId(oldId: number, spellId: number, reminderType: AddableType): boolean {
+        if (!this.addedSpells.changeAdded(oldId, spellId, reminderType)) return false;
+        if (reminderType === "proc") this.procAdd?.changeAddedProc(oldId, spellId);
+        return true;
     }
 
     private showUnknown(spellId: number): void {

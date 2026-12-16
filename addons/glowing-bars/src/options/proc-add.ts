@@ -52,6 +52,11 @@ export class ProcAdd {
         this.edits.removeAddedProc(spellId);
     }
 
+    /** Another ID for a proc the player added by its ID: the row made of it goes along (see changeAddedProc). */
+    changeAddedProc(oldId: number, newId: number): void {
+        this.edits.changeAddedProc(oldId, newId);
+    }
+
     /** The Name box goes into the add row (placed by show); the ID box takes names and links from now on. */
     attach(frame: Frame, idBox: EditBox): void {
         this.idBox = idBox;

@@ -167,7 +167,7 @@ export class ProcRowsEdits {
         // Not converted yet: the rows are made of the added spells each time
         if (this.settings.get("procRows").isConverted) {
             const saved = this.copySaved();
-            const kept = saved.own.filter((row) => !isPlainSpellRow(row) || this.styles.getSpellKey(row.spellId) !== key);
+            const kept = saved.own.filter((row) => !this.isPlainRowOf(row, key));
             if (kept.length < saved.own.length) this.settings.change("procRows", { ...saved, own: kept });
         }
         const added = this.settings.get("addedSpells");
@@ -175,6 +175,29 @@ export class ProcRowsEdits {
             "addedSpells",
             added.filter((spell) => spell.reminderType !== "proc" || this.styles.getSpellKey(spell.id) !== key),
         );
+    }
+
+    /**
+     * A proc the player added by its ID takes another one: the row the conversion made of it goes to the new spell with its
+     * rule sets, else the old spell would still glow by it. A spell with a row of no name keeps its own, and the old one goes.
+     */
+    changeAddedProc(oldId: number, newId: number): void {
+        // Not converted yet: the rows are made of the added spells each time
+        if (!this.settings.get("procRows").isConverted) return;
+        const key = this.styles.getSpellKey(oldId);
+        const saved = this.copySaved();
+        const moved = saved.own.filter((row) => this.isPlainRowOf(row, key));
+        if (moved.length === 0) return;
+        // Another rank of the same spell: the row found is the one to move
+        const isTaken = this.styles.getSpellKey(newId) !== key && this.procRules.findRow(newId, undefined) !== undefined;
+        if (isTaken) saved.own = saved.own.filter((row) => !moved.includes(row));
+        else for (const row of moved) row.spellId = newId;
+        this.settings.change("procRows", saved);
+    }
+
+    /** Is it the row of no name of the spell of this key (any rank)? */
+    private isPlainRowOf(row: ProcRow, spellKey: string): boolean {
+        return isPlainSpellRow(row) && this.styles.getSpellKey(row.spellId) === spellKey;
     }
 
     /** Changes the row's rule sets: a built-in row's are kept only while they differ from the addon's. */

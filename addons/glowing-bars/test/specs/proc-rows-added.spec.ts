@@ -1,6 +1,7 @@
 // A proc the player added by its ID on the Procs tab, with the proc rules on: a row of theirs lit while the game calls the
 // spell usable, as it glowed before the rules; a rule of the player's on the spell decides instead. One added once the rows
-// were saved has no row, and glows so too. Its X takes out both: the added spell and the row made of it.
+// were saved has no row, and glows so too. Its X takes out both: the added spell and the row made of it. Another ID typed
+// for it moves both.
 import { createWorld, describe, expect, it, learnSpell, playAs, WARRIOR, type SpellDefinition, type World } from "@wowkit/test-kit";
 import { click } from "./proc-row-window.helpers";
 import { findLabelOnTab, showTab, toggleTable } from "./table.helpers";
@@ -77,5 +78,69 @@ describe("the X of a proc added by its ID", () => {
         toggleTable();
         expect([readSaved(world).addedSpells, readSaved(world).procRows.own]).toEqual([[], []]);
         expect(createWarrior({ ...world.getSavedSettings(), shouldUseProcRules: true }).glowsOn(1)).toBe(0);
+    });
+});
+
+describe("another ID typed for a proc added by its ID", () => {
+    const OTHER: SpellDefinition = { id: 1225470, name: "Other Study", rank: 1, icon: 133741, isHelpful: true };
+    const AS_OTHER = [{ id: OTHER.id, reminderType: "proc" }];
+    const USABLE = { conditions: [{ type: "usable" }] };
+    const INSTANT = { conditions: [{ type: "instant" }] };
+    const ruleSetsOn = (id: string, spellId: number, ruleSet: unknown) => ({ id, spellId, ruleSets: [ruleSet] });
+
+    /** The warrior with both spells on buttons 1 and 2, the other one's ID typed in Recklessness's row on the Procs tab. */
+    function changeId(saved: Record<string, unknown> = {}, other = OTHER): World {
+        const world = createWorld(
+            (state) => {
+                playAs(state, WARRIOR);
+                learnSpell(state, RECKLESSNESS);
+                learnSpell(state, other);
+                state.bars[1] = RECKLESSNESS.id;
+                state.bars[2] = other.id;
+            },
+            { shouldUseProcRules: true, addedSpells: ADDED, isTableAdvanced: true, ...saved },
+        );
+        world.advance(1);
+        toggleTable();
+        showTab(world, "Procs");
+        const row = findLabelOnTab(world, RECKLESSNESS.name)!.parent;
+        const box = world.frames.find(
+            (frame) => frame.parent === row && frame.frameType === "EditBox" && frame.text === `${RECKLESSNESS.id}`,
+        )!;
+        box.text = `${other.id}`;
+        box.scripts.OnEditFocusLost!(box);
+        return world;
+    }
+
+    it("moves the row made of it: the new spell glows, the old one no more, and only the new one is listed", () => {
+        const world = changeId();
+        showTab(world, "Procs");
+        const isListed = (spell: SpellDefinition) => findLabelOnTab(world, spell.name) !== undefined;
+        expect([isListed(RECKLESSNESS), isListed(OTHER)]).toEqual([false, true]);
+        toggleTable();
+        world.advance(1);
+        expect([world.glowsOn(1), world.glowsOn(2)]).toEqual([0, 1]);
+        expect(readSaved(world).addedSpells).toEqual(AS_OTHER);
+        expect(readSaved(world).procRows.own).toEqual([ruleSetsOn("own.1", OTHER.id, USABLE)]);
+    });
+
+    it("moves the row with the rules off too: switched on, the old spell stays dark", () => {
+        const world = changeId({ shouldUseProcRules: false });
+        expect(readSaved(world).addedSpells).toEqual(AS_OTHER);
+        expect(readSaved(world).procRows.own).toEqual([ruleSetsOn("own.1", OTHER.id, USABLE)]);
+    });
+
+    it("leaves the new spell the row it has already, which the table hides with the rules off", () => {
+        const own = [ruleSetsOn("own.1", RECKLESSNESS.id, USABLE), ruleSetsOn("own.2", OTHER.id, INSTANT)];
+        const world = changeId({ shouldUseProcRules: false, procRows: { ...SAVED_ROWS, own } });
+        expect(readSaved(world).addedSpells).toEqual(AS_OTHER);
+        expect(readSaved(world).procRows.own).toEqual([ruleSetsOn("own.2", OTHER.id, INSTANT)]);
+    });
+
+    it("keeps the row for another rank of the same spell, under the new ID", () => {
+        const rankTwo: SpellDefinition = { ...RECKLESSNESS, id: 1225471, rank: 2 };
+        const world = changeId({}, rankTwo);
+        expect(readSaved(world).addedSpells).toEqual([{ id: rankTwo.id, reminderType: "proc" }]);
+        expect(readSaved(world).procRows.own).toEqual([ruleSetsOn("own.1", rankTwo.id, USABLE)]);
     });
 });
