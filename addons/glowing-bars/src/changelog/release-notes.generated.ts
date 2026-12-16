@@ -1,7 +1,7 @@
 // Written by scripts/generate-release-notes.ts from release-notes/*.md, at each build: not to be edited by hand.
 
 /** The version of the addon this build is. */
-export const ADDON_VERSION = "4.12.0";
+export const ADDON_VERSION = "4.12.1";
 
 export interface ReleaseNote {
     version: string;
@@ -15,6 +15,7 @@ export interface ReleaseNote {
 
 /** Every release, the newest first. */
 export const RELEASE_NOTES: ReleaseNote[] = [
+    { version: "4.12.1", date: "2026-12-16", hasNew: false, text: "|cffffd100Fixed|r\n\n• The Enabled box of a row now always switches its glow. It could do nothing for a built-in spell you had also added by its ID, or for a class buff whose ID you had changed. If a spell stops glowing after this update, check its Enabled box.\n• A spell added on two tabs keeps a row on each. Removing it or changing its ID on one tab no longer changes the other.\n• Changing the ID of a proc you added moves its row to the new spell, with its rule sets. The old spell no longer keeps glowing.\n• Proc rules (beta): changing the ID of your own row on the Procs tab moves only that row, with its look and its switch. The other tabs stay as they are." },
     { version: "4.12.0", date: "2026-12-13", hasNew: true, text: "|cffffd100New|r\n\n• Proc rules (beta): new \"My energy\" and \"My rage\" conditions, for druids, rogues and warriors.\n• The minimap button is registered with LibDBIcon. Minimap tools and button bags can now hide or collect it. If a button bag held the Glowing Bars button, add it again.\n\n|cffffd100Fixed|r\n\n• Each tab of the table has its own rows and Enabled switches. A rule on a spell that is also on another tab (such as Bloodrage on the Cooldowns tab) no longer disappears from the Procs tab. Switching one tab's row off no longer turns off the other. What you had switched off stays off." },
     { version: "4.11.0", date: "2026-12-12", hasNew: true, text: "|cffffd100New|r\n\n• Stay quiet while mounted, on a flight path or dead: each has its own switch on the General tab. All three are on, as before: turn one off to keep your glows and messages there.\n• Messages: a Horizontal position slider on the Messages tab moves them right or left of the middle of the screen.\n\n|cffffd100Fixed|r\n\n• A problem line of the table, such as an unknown ID, shows where your messages are, and no longer moves them to the middle." },
     { version: "4.10.1", date: "2026-12-11", hasNew: false, text: "|cffffd100Fixed|r\n\n• Proc rules (beta): a rule set with two or more conditions on stacks, health or mana now glows in a fight.\n• Proc rules (beta): a row that only health, mana or stacks light in a fight has Sound, Repeat and Glow time greyed out on the Procs tab, also when it has no name. The game decides those glows, so these can't follow them.\n• A button dragged from an action bar onto an ID box of the table stays on the bar.\n• An ID left in the table's add row without clicking Add is cleared when you open another tab.\n• Debuff reminders: a rare case that kept making hidden frames in a fight is fixed." },
