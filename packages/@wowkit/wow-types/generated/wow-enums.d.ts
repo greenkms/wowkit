@@ -1,6 +1,6 @@
 // GENERATED FILE - do not edit. Regenerate with "pnpm gen:types".
 // Enum.* tables.
-// Source: https://github.com/Gethe/wow-ui-source.git (forever @ d9c22e32cb), game version 1.60.1.71139
+// Source: https://github.com/Gethe/wow-ui-source.git (forever @ 28a0b3411e), game version 1.60.1.71427
 
 declare namespace Enum {
     enum AbbreviationDataError {
@@ -8527,6 +8527,7 @@ declare namespace Enum {
         Ten = 0,
         TwentyFive = 1,
         Forty = 2,
+        Twenty = 3,
     }
     enum VignetteObjectiveType {
         None = 0,

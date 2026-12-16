@@ -17,7 +17,7 @@
   "wowUiSource": {
     "repository": "https://github.com/Gethe/wow-ui-source.git",
     "branch": "forever",
-    "commit": "d9c22e32cb240afb82bb2ecefbb78ef935333f59"
+    "commit": "28a0b3411eda620d36866662e04400b8d27cdd2f"
   },
   "wowLibraries": {
     "repository": "https://repos.wowace.com/wow/libdbicon-1-0",
