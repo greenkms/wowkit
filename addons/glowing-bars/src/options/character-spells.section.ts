@@ -9,6 +9,7 @@ import type { FedBuffsService } from "../reminders/fed-buffs.service";
 import { TYPE_ORDER } from "../settings/settings.constants";
 import type { AddedSpell, AddonSettingsService } from "../settings/settings.interface";
 import { TYPE_TEXTS } from "./style-rows.service";
+import { findTypeTab } from "./table-tabs.constants";
 
 const BUTTON_WIDTH = 80;
 /** Where the buttons of a row start, as the other rows' controls do. */
@@ -27,7 +28,7 @@ interface CharacterSpell {
     characters: string[];
     /** Is it on this character's list? */
     isOwn: boolean;
-    /** Can it be added on this character: not there already (nor the same spell or item as another type)? */
+    /** Can it be added on this character: not there already (nor the same spell as another type of the same tab)? */
     canAdd: boolean;
 }
 
@@ -72,7 +73,7 @@ export class CharacterSpellsSection {
                 let entry = byKey.get(key);
                 if (entry === undefined) {
                     const isOwn = own.some((ownSpell) => isSameEntry(ownSpell, spell));
-                    entry = this.describe(spell, isOwn, !own.some((ownSpell) => isSameSpell(ownSpell, spell)));
+                    entry = this.describe(spell, isOwn, !own.some((ownSpell) => isOnSameTab(ownSpell, spell)));
                     byKey.set(key, entry);
                     entries.push(entry);
                 }
@@ -243,9 +244,13 @@ function isSameEntry(a: AddedSpell, b: AddedSpell): boolean {
     return a.id === b.id && a.reminderType === b.reminderType;
 }
 
-/** The same spell, or the same item: a character keeps an ID once, apart from an item (low stock) of the same number. */
-function isSameSpell(a: AddedSpell, b: AddedSpell): boolean {
-    return a.id === b.id && (a.reminderType === "lowStock") === (b.reminderType === "lowStock");
+/**
+ * The same spell on the same tab of the table, or the same item: a tab lists a spell once, whatever its type. An item (low
+ * stock) is no spell of the same number.
+ */
+function isOnSameTab(a: AddedSpell, b: AddedSpell): boolean {
+    if ((a.reminderType === "lowStock") !== (b.reminderType === "lowStock")) return false;
+    return a.id === b.id && findTypeTab(a.reminderType) === findTypeTab(b.reminderType);
 }
 
 function findItemIcon(itemId: number): number | undefined {

@@ -349,7 +349,7 @@ export class StyleEditsService {
         const listId = row.listId ?? row.sharesIdOf;
         const isChanged =
             row.isAdded === true
-                ? row.spellId !== undefined && this.addedSpells.changeAdded(row.spellId, spellId)
+                ? row.spellId !== undefined && this.addedSpells.changeAdded(row.spellId, spellId, row.reminderType as AddableType)
                 : listId !== undefined && this.addedSpells.changeOverride(listId, spellId);
         if (!isChanged) this.showUnknown(spellId);
     }

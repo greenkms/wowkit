@@ -1,5 +1,6 @@
 // The player's own say in the spells: a fixed ID for a spell of the lists (when the client knows it by another one: every
-// question about the spell then goes to that ID), and spells the player added by their ID. Both are the character's.
+// question about the spell then goes to that ID), and spells the player added by their ID. Both are the character's. A spell
+// can be added on two tabs of the table, as a type of each: what is done to one leaves the other alone.
 import { OnEvent } from "@wowkit/core";
 import { type CooldownsService, type SpellsService, isKnownItem } from "@wowkit/wow";
 import type { TextKey } from "../locale/texts.constants";
@@ -71,11 +72,12 @@ export class AddedSpellsService {
         for (const [reminderType] of this.addedByType) this.addedByType.delete(reminderType);
     }
 
-    /** Adds a spell by its ID. False when the client knows no spell by it; a spell added already stays as it is. */
+    /** Adds a spell by its ID. False when the client knows no spell by it; one added as this type already stays as it is. */
     addSpell(spellId: number, reminderType: AddableType): boolean {
         if (!this.isKnownSpell(spellId)) return false;
         const spells = this.settings.get("addedSpells");
-        if (!spells.some((spell) => spell.id === spellId)) this.settings.change("addedSpells", [...spells, { id: spellId, reminderType }]);
+        if (!spells.some((spell) => isSameEntry(spell, spellId, reminderType)))
+            this.settings.change("addedSpells", [...spells, { id: spellId, reminderType }]);
         return true;
     }
 
@@ -83,31 +85,31 @@ export class AddedSpellsService {
     addItem(itemId: number): boolean {
         if (!isKnownItem(itemId)) return false;
         const spells = this.settings.get("addedSpells");
-        if (!spells.some((spell) => spell.id === itemId && spell.reminderType === "lowStock"))
+        if (!spells.some((spell) => isSameEntry(spell, itemId, "lowStock")))
             this.settings.change("addedSpells", [...spells, { id: itemId, reminderType: "lowStock" }]);
         return true;
     }
 
-    /** Gives an added spell another ID. False when the client knows no spell by it. */
-    changeAdded(oldId: number, spellId: number): boolean {
+    /** Gives a spell added as this type another ID. False when the client knows no spell by it. */
+    changeAdded(oldId: number, spellId: number, reminderType: AddableType): boolean {
         if (!this.isKnownSpell(spellId)) return false;
         const spells: AddedSpell[] = this.settings
             .get("addedSpells")
-            .map((spell) => (spell.id === oldId ? { id: spellId, reminderType: spell.reminderType } : spell));
+            .map((spell) => (isSameEntry(spell, oldId, reminderType) ? { id: spellId, reminderType } : spell));
         this.settings.change("addedSpells", spells);
         return true;
     }
 
-    removeAdded(spellId: number, reminderType: AddableType | undefined): void {
+    /** Takes out the spell (or the item) added as this type. */
+    removeAdded(spellId: number, reminderType: AddableType): void {
         this.settings.change(
             "addedSpells",
-            this.settings
-                .get("addedSpells")
-                .filter(
-                    (spell) =>
-                        spell.id !== spellId ||
-                        (reminderType !== undefined && (reminderType === "lowStock") !== (spell.reminderType === "lowStock")),
-                ),
+            this.settings.get("addedSpells").filter((spell) => !isSameEntry(spell, spellId, reminderType)),
         );
     }
+}
+
+/** Is it the spell (or the item) of this ID, added as this type? */
+function isSameEntry(spell: AddedSpell, id: number, reminderType: AddableType): boolean {
+    return spell.id === id && spell.reminderType === reminderType;
 }

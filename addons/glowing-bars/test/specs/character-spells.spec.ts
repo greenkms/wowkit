@@ -237,6 +237,17 @@ describe("the spells added on the account's characters", () => {
         expect(world.getSavedSettings()?.addedSpells).toEqual([BASH_ADDED]);
     });
 
+    it("adds a spell this character has on another tab of the table, not one it has on the same", () => {
+        const asProc = { id: SHIELD_BASH.id, reminderType: "proc" };
+        const world = openOnSecond([asProc]);
+        click(findButton(world, `${SHIELD_BASH.name} (Ready cooldown)`, "Add"));
+        expect(world.getSavedSettings()?.addedSpells).toEqual([asProc, BASH_ADDED]);
+        const asUtility = { id: SHIELD_BASH.id, reminderType: "utilityCooldown" };
+        const other = openOnSecond([asUtility]);
+        click(findButton(other, `${SHIELD_BASH.name} (Ready cooldown)`, "Add"));
+        expect(other.getSavedSettings()?.addedSpells).toEqual([asUtility]);
+    });
+
     it("offers Remove for a spell this character has, Add for one it has not", () => {
         const world = openOnSecond([BASH_ADDED]);
         expect(findButton(world, SHIELD_BASH.name, "Remove") !== undefined).toBe(true);
