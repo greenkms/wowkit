@@ -52,8 +52,9 @@ export interface DebuffEntry {
 
 /** The debuffs to remind of: the class's, then the player's added ones. */
 export function listDebuffs(classToken: string | undefined, addedSpells: AddedSpellsService): DebuffEntry[] {
-    const listed = listClassDebuffs(classToken).map((id) => ({ switchId: id, spellId: addedSpells.getEffectiveId(id) }));
-    const added = addedSpells.listAdded("missingDebuff").map((id) => ({ switchId: id, spellId: id }));
+    const classDebuffs = listClassDebuffs(classToken);
+    const listed = classDebuffs.map((id) => ({ switchId: id, spellId: addedSpells.getEffectiveId(id) }));
+    const added = addedSpells.listAddedBeside("missingDebuff", classDebuffs).map((id) => ({ switchId: id, spellId: id }));
     return [...listed, ...added];
 }
 

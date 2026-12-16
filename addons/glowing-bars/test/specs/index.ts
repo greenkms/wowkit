@@ -162,3 +162,4 @@ import "./old-exports-import.spec";
 import "./windows-in-front.spec";
 import "./id-drop.spec";
 import "./id-preview.spec";
+import "./switch-of-shown-row.spec";

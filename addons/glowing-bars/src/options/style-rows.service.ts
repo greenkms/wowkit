@@ -153,13 +153,19 @@ export class StyleRowsService {
         for (const reminderType of ADDABLE_TYPES) {
             for (const id of this.addedSpells.listAdded(reminderType)) {
                 if (reminderType !== "lowStock") {
-                    added.push({ reminderType, id, extra: { isAdded: true, ...this.describeAddedReagentSpell(reminderType, id) } });
+                    const listId = this.findRuleRowId(reminderType, id);
+                    added.push({ reminderType, id, extra: { isAdded: true, listId, ...this.describeAddedReagentSpell(reminderType, id) } });
                     continue;
                 }
                 added.push({ reminderType, id: getItemButtonKey(id), extra: { isAdded: true, ...this.describeItem(id) } });
             }
         }
         return added;
+    }
+
+    /** The spell of the added proc's row of no name, perhaps another rank: its glow goes by that one's switch (see findLookRow). */
+    private findRuleRowId(reminderType: AddableType, spellId: number): number | undefined {
+        return reminderType === "proc" && this.procRules.isOn() ? this.procRules.findRow(spellId, undefined)?.spellId : undefined;
     }
 
     /** An item's row: the item, its name and icon (its learned state is none: an item is had, not learned). */

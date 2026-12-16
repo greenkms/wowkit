@@ -43,8 +43,8 @@ export function findLookRow(row: ProcRow, plainId: number, game: LookRowGame): n
     const enabled = game.settings.get("enabledSpells");
     const ownRow = OWN_LOOK_ROWS[row.id];
     if (ownRow !== undefined) return enabled[buildProcSwitchKey(ownRow)] === false ? undefined : ownRow;
-    // The spell's switch, while its own row shows on the Procs tab, is every one of its rows'
-    if (enabled[buildProcSwitchKey(row.spellId)] === false && game.procRules.hasOwnRow(row.spellId)) return undefined;
+    // The spell's switch, while its own row shows on the Procs tab, is every one of its rows': the row of no name's (of any rank)
+    if (game.procRules.isOwnRowOff(row.spellId)) return undefined;
     if (row.name === undefined || row.name === "") return plainId;
     if (enabled[buildRowSwitchKey(game.spells, row.spellId, row.name)] === false) return undefined;
     return game.styles.findGroupRowId(row.spellId, row.name);

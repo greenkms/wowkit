@@ -64,7 +64,8 @@ export class EnabledService {
 
     private findClassBuff(row: StyleRow) {
         if (row.reminderType !== "missingBuff" || row.isAdded === true) return undefined;
-        return this.classBuffs.getClassBuffs().find((classBuff) => classBuff.id === row.spellId);
+        // By its ID in the list: the row shows the one the player fixed, if so
+        return this.classBuffs.getClassBuffs().find((classBuff) => classBuff.id === (row.listId ?? row.spellId));
     }
 
     /** The switch of a spell's row is kept by its ID in the lists (that of a spell the player added by its own), each tab's apart. */

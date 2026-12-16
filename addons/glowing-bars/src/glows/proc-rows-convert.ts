@@ -93,7 +93,7 @@ function convertSpell(rules: ProcRule[], context: ConvertContext): ProcRow[] {
 
 /**
  * The spell's own switch, off, darkened all its rows while none was of no name or read out of a fight. No longer theirs (see
- * hasOnlyGroupRows), they come in off then.
+ * isOwnRowOff), they come in off then.
  */
 function setOffBySpellSwitch(rows: ProcRow[]): void {
     const isReadOrPlain = (row: ProcRow) => row.name === undefined || row.ruleSets.some((each) => each.isOff !== true && !hasGates(each));

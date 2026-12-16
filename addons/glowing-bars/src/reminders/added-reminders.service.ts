@@ -15,7 +15,7 @@ import {
     isOutOfItem,
     isSameName,
 } from "@wowkit/wow";
-import type { BuffStateService } from "../character/buff-state.service";
+import type { Buffs } from "../addon-buffs";
 import type { AddedSpellsService } from "../glows/added-spells.service";
 import { findReagentRowEntry, type ReagentsService } from "../reagents/reagents.service";
 import type { AddonSettingsService, AddableType } from "../settings/settings.interface";
@@ -23,9 +23,9 @@ import { buildSwitchKey } from "../settings/switch-keys";
 import type { FedBuffsService } from "./fed-buffs.service";
 import type { CoveredWeaponButton } from "./reminders.interface";
 import type { StyleService } from "../settings/style.service";
+import type { WeaponChoiceService } from "./weapon/weapon-choice.service";
 import { isAboutToExpire } from "./weapon/weapon-reactions";
 import { BUFF_GIVEN_BY_ITEM, BUFF_GIVEN_BY_SPELL } from "./given-buffs.constants";
-import type { BouncedBuffsService } from "../character/bounced-buffs.service";
 
 export class AddedRemindersService {
     private styles: StyleService | undefined;
@@ -34,14 +34,13 @@ export class AddedRemindersService {
         private readonly addedSpells: AddedSpellsService,
         private readonly spells: SpellsService,
         private readonly actionBars: ActionBarsService,
-        private readonly buffState: BuffStateService,
+        private readonly buffs: Pick<Buffs, "state" | "bounced" | "classBuffs"> & { weaponChoice: WeaponChoiceService },
         private readonly weaponEnchants: WeaponEnchantsService,
         private readonly bags: BagsService,
         private readonly settings: AddonSettingsService,
         private readonly reagents: ReagentsService,
         private readonly fedBuffs: FedBuffsService,
         private readonly player: PlayerService,
-        private readonly bounced: BouncedBuffsService,
     ) {}
 
     /** The added buffs that are on a button and not on the player (in combat a cast one counts until the fight ends). */
@@ -52,9 +51,9 @@ export class AddedRemindersService {
         return ids.filter((id) =>
             this.fedBuffs.isFedSpell(id)
                 ? missingFed.includes(id)
-                : !this.buffState.hasAura(this.findGivenBuff(id), this.findBefore("missingBuff", id)) &&
+                : !this.buffs.state.hasAura(this.findGivenBuff(id), this.findBefore("missingBuff", id)) &&
                   this.spells.isCastable(id) !== false &&
-                  !this.bounced.isBounced(id),
+                  !this.buffs.bounced.isBounced(id),
         );
     }
 
@@ -138,9 +137,8 @@ export class AddedRemindersService {
         // None added as this type: the list itself, empty (nobody changes it)
         if (added.length === 0) return added;
         const found: number[] = [];
-        const enabledSpells = this.settings.get("enabledSpells");
         for (const id of added) {
-            if (enabledSpells[buildSwitchKey(reminderType, id)] === false) continue;
+            if (!this.isSwitchedOn(reminderType, id)) continue;
             const learned = this.spells.resolve(id) ?? id;
             const isOnBars = this.fedBuffs.isFedSpell(learned)
                 ? this.fedBuffs.isOnBarsWithSome(learned)
@@ -148,5 +146,18 @@ export class AddedRemindersService {
             if (isOnBars) found.push(learned);
         }
         return found;
+    }
+
+    /**
+     * Is its row in the table on? Of a buff or weapon buff the class's list has too (added before it was built in), the table shows the list's
+     * row alone: that one's switch counts as well. One switched off before stays off.
+     */
+    private isSwitchedOn(reminderType: AddableType, id: number): boolean {
+        if (this.settings.get("enabledSpells")[buildSwitchKey(reminderType, id)] === false) return false;
+        if (reminderType === "weaponBuff") return this.buffs.weaponChoice.isSwitchedOn(this.spells.getSpellName(id));
+        if (reminderType !== "missingBuff") return true;
+        const { classBuffs } = this.buffs;
+        const listed = classBuffs.findClassBuff(id, this.spells.getSpellName(id));
+        return listed === undefined || classBuffs.isBuffEnabled(listed);
     }
 }

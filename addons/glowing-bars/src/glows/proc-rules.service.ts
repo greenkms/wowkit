@@ -31,12 +31,12 @@ export class ProcRulesService {
     /** The rows of each spell by its name: worked out again when a setting or the spells change. */
     private rowsByName: LuaMap<string, EngineRow[]> | undefined;
     private spellIds: number[] | undefined;
-    /** The spells (by their keys) with a row of no name, whose own row on the Procs tab shows; worked out with the rows. */
-    private plainKeys = new LuaSet<string>();
     /** Every row in the engine's order, those of a spell whose rule sets are all off too: the rows of the Procs tab. */
     private tableRows: EngineRow[] = [];
     /** The rows of the Procs tab by their spells' keys. */
     private tableRowsByName = new LuaMap<string, EngineRow[]>();
+    /** The switch of each spell's own row (false: it has none), by any rank asked: the ticks ask, and a key is a new string. */
+    private ownSwitchKeys = new LuaMap<number, string | false>();
     /** The spell each look row lit at the last look glows on (see markLookSpell): a group's row is no spell of its own. */
     private readonly lookSpells = new LuaMap<number, number>();
     /**
@@ -147,15 +147,6 @@ export class ProcRulesService {
         this.settings.change("procRows", { ...convertOldRules(this.readOldRules(), this.createContext()), newRows, isNoteDone });
     }
 
-    /**
-     * Has the spell a row of no name? Only then its own row on the Procs tab shows, with its look and switch; its named rows
-     * do the rest.
-     */
-    hasPlainRow(spellId: number): boolean {
-        this.ensureRows();
-        return this.plainKeys.has(this.findSpellKey(spellId));
-    }
-
     /** The rows of the Procs tab while the rules are on: every row, one whose rule sets are all off too (to switch back on). */
     listRows(): EngineRow[] {
         this.ensureRows();
@@ -175,25 +166,30 @@ export class ProcRulesService {
         return this.tableRowsByName.get(this.findSpellKey(spellId))?.find((row) => row.name === name);
     }
 
+    /** Is the spell's own row on the Procs tab switched off (with the rules on)? Named rows have switches of their own. */
+    isOwnRowOff(spellId: number): boolean {
+        this.ensureRows();
+        let switchKey = this.ownSwitchKeys.get(spellId);
+        if (switchKey === undefined) {
+            switchKey = this.findOwnSwitchKey(spellId);
+            this.ownSwitchKeys.set(spellId, switchKey);
+        }
+        return switchKey !== false && this.settings.get("enabledSpells")[switchKey] === false;
+    }
+
+    /** By its row of no name, perhaps another rank; by its own ID with no row at all; false where all its rows are named. */
+    private findOwnSwitchKey(spellId: number): string | false {
+        const rows = this.listRowsOf(spellId);
+        const plainRow = rows.find((row) => row.name === undefined);
+        if (plainRow !== undefined) return buildProcSwitchKey(plainRow.spellId);
+        return rows.length === 0 && buildProcSwitchKey(spellId);
+    }
+
     /** The row of this ID on the Procs tab. */
     findRowById(rowId: string): EngineRow | undefined {
         return this.listRows().find((row) => row.id === rowId);
     }
 
-    /**
-     * Are named rows all the rows the spell has (one only the game lights in a fight too)? Its own row is then hidden, and
-     * its plain switch (a cooldown's, an item's Low stock) is not theirs.
-     */
-    hasOnlyGroupRows(spellId: number): boolean {
-        this.ensureRows();
-        const rows = this.tableRowsByName.get(this.findSpellKey(spellId));
-        return rows !== undefined && rows.length > 0 && !this.hasPlainRow(spellId);
-    }
-
-    /** Does the spell's own row show on the Procs tab: always without the rules, with them while it has a rule of no group (or no rule)? */
-    hasOwnRow(spellId: number): boolean {
-        return !this.isOn() || !this.hasOnlyGroupRows(spellId);
-    }
     /** A new look at the procs: what was lit at the last one is forgotten, a spell not looked at again is lit by nothing. */
     forgetLit(): void {
         for (const [lookRow] of this.lookSpells) this.lookSpells.delete(lookRow);
@@ -321,7 +317,7 @@ export class ProcRulesService {
         return this.rowsByName;
     }
 
-    /** The rows of every spell by its key, and beside them the rows in order, the hidden ones and the spells of plain rows. */
+    /** The rows of every spell by its key, and beside them the rows in order, and the hidden ones. */
     private buildRows(): LuaMap<string, EngineRow[]> {
         const engineRows = listEngineRows(listClassRows(this.player.getClassToken()), this.readSavedRows());
         const byName = new LuaMap<string, EngineRow[]>();
@@ -339,7 +335,7 @@ export class ProcRulesService {
         this.hiddenRows = [];
         this.tableRows = engineRows;
         this.tableRowsByName = new LuaMap<string, EngineRow[]>();
-        this.plainKeys = new LuaSet<string>();
+        this.ownSwitchKeys = new LuaMap<number, string | false>();
         for (const row of engineRows) {
             const key = this.findSpellKey(row.spellId);
             const tableRows = this.tableRowsByName.get(key) ?? [];
@@ -348,7 +344,6 @@ export class ProcRulesService {
             const rows = byName.get(key);
             if (rows === undefined) continue;
             rows.push(row);
-            if (row.name === undefined) this.plainKeys.add(key);
             if (row.ruleSets.some((ruleSet) => hasGates(ruleSet))) this.hiddenRows.push(row);
         }
         return byName;

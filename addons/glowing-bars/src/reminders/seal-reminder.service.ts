@@ -75,7 +75,8 @@ export class SealReminderService {
             const added = this.addedSpells.listAdded("missingSeal");
             // A seal of the player's counts for the others, and lasts as long (30 seconds), as a listed one does
             this.buffState.useAddedCategoryMembers("missingSeal", added);
-            this.allSeals = [...this.listSeals(), ...added];
+            const listed = this.listSeals();
+            this.allSeals = [...listed, ...this.addedSpells.listAddedBeside("missingSeal", listed)];
         }
         return this.allSeals;
     }

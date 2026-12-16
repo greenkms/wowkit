@@ -284,7 +284,7 @@ export class GlowCuesService {
         // Once each: a spell the player added may be on a list too (the Settings page cannot have two switches of one name)
         const ids: number[] = [];
         for (const id of this.listBuiltInIds(reminderType)) if (!ids.includes(id)) ids.push(id);
-        for (const id of this.addedSpells.listAdded(reminderType)) if (!ids.includes(id)) ids.push(id);
+        ids.push(...this.addedSpells.listAddedBeside(reminderType, ids));
         // Before the class is known (the first moments of the login) the list is not the class's yet
         if (this.player.getClassToken() !== undefined) this.cueIds.set(reminderType, ids);
         return ids;
@@ -296,12 +296,12 @@ export class GlowCuesService {
     }
 
     /**
-     * Is the cue switched off on its row? A proc of the rules with no row of its own on the Procs tab (its rules all have a
-     * group) has no switch of its own: its groups' alone count.
+     * Is the cue switched off on its row? A proc's switch is the Procs tab's own, a cooldown's the Cooldowns tab's. With the
+     * rules on, a proc whose rows are all named has no switch of its own (see isOwnRowOff).
      */
     private isCueSwitchedOff(id: number, isProc: boolean, enabledSpells: { [key: string]: boolean | undefined }): boolean {
-        // A proc's switch is the Procs tab's own, a cooldown's the Cooldowns tab's
-        return enabledSpells[isProc ? buildProcSwitchKey(id) : String(id)] === false && (!isProc || this.procRules.hasOwnRow(id));
+        if (isProc && this.procRules.isOn()) return this.procRules.isOwnRowOff(id);
+        return enabledSpells[isProc ? buildProcSwitchKey(id) : String(id)] === false;
     }
     /**
      * The cues that are learned, switched on, and on an action button (unless `isOnBarsOnly` is false), as the IDs the buttons

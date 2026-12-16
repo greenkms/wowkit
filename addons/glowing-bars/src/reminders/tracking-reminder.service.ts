@@ -33,10 +33,16 @@ export class TrackingReminderService {
         return GATHERING_TRACKINGS.filter((id) => this.spells.resolve(id) !== undefined);
     }
 
+    /** The learned trackings of the list, and the ones the player added (by their IDs). */
+    private listAllTrackings(): number[] {
+        const listed = this.listTrackings();
+        return [...listed, ...this.addedSpells.listAddedBeside("missingTracking", listed)];
+    }
+
     /** With no tracking on: the gathering trackings to put on, when they are on a button and switched on. */
     findMissingTrackings(): number[] {
         if (!this.settings.get("isMissingTrackingEnabled")) return NO_TRACKINGS;
-        this.allTrackings ??= [...this.listTrackings(), ...this.addedSpells.listAdded("missingTracking")];
+        this.allTrackings ??= this.listAllTrackings();
         // A character with no tracking at all (no gathering profession, none added): nothing to look at
         if (this.allTrackings.length === 0) return NO_TRACKINGS;
         const enabledSpells = this.settings.get("enabledSpells");

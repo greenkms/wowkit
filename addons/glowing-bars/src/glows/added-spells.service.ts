@@ -2,7 +2,7 @@
 // question about the spell then goes to that ID), and spells the player added by their ID. Both are the character's. A spell
 // can be added on two tabs of the table, as a type of each: what is done to one leaves the other alone.
 import { OnEvent } from "@wowkit/core";
-import { type CooldownsService, type SpellsService, isKnownItem } from "@wowkit/wow";
+import { type CooldownsService, type SpellsService, isKnownItem, isSameName } from "@wowkit/wow";
 import type { TextKey } from "../locale/texts.constants";
 import type { ReagentsService } from "../reagents/reagents.service";
 import type { AddonSettingsService, AddableType, AddedSpell } from "../settings/settings.interface";
@@ -64,6 +64,19 @@ export class AddedSpellsService {
         for (const spell of this.settings.get("addedSpells")) if (spell.reminderType === reminderType) ids.push(spell.id);
         this.addedByType.set(reminderType, ids);
         return ids;
+    }
+
+    /**
+     * The spells added as this type beside the listed ones: one the list has too, any rank of it (added before it was built
+     * in), goes by the list's row, the only one of the two in the table.
+     */
+    listAddedBeside(reminderType: AddableType, listedIds: number[]): number[] {
+        const added = this.listAdded(reminderType);
+        // Mostly none, and every tick asks for the debuffs: the list itself, empty (nobody changes it)
+        if (added.length === 0) return added;
+        const isListed = (id: number) =>
+            listedIds.some((listId) => listId === id || isSameName(this.spells.getSpellName(listId), this.spells.getSpellName(id)));
+        return added.filter((id) => !isListed(id));
     }
 
     @OnEvent("setting.changed")

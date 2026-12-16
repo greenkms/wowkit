@@ -39,9 +39,15 @@ export class ClassBuffsService {
 
     /** Is this buff one of the player's class buffs (matched by ID or name)? */
     isClassBuff(spellId: number | undefined, name: string): boolean {
-        return this.getClassBuffs().some(
-            (classBuff) => classBuff.id === spellId || isSameName(this.spells.getSpellName(classBuff.id), name),
-        );
+        return this.findClassBuff(spellId, name) !== undefined;
+    }
+
+    /** The player's class buff of this ID or name (any rank); undefined for another spell. */
+    findClassBuff(spellId: number | undefined, name: string | undefined): ClassBuff | undefined {
+        // A loop: the ticks ask for each added buff, and a function made each time is garbage
+        for (const classBuff of this.getClassBuffs())
+            if (classBuff.id === spellId || isSameName(this.spells.getSpellName(classBuff.id), name)) return classBuff;
+        return undefined;
     }
 
     isBuffEnabled(classBuff: ClassBuff): boolean {

@@ -59,6 +59,12 @@ export class WeaponChoiceService {
         return this.findUsableId(entry) !== undefined;
     }
 
+    /** Is the class's weapon buff of this name (any rank) on in the table? One the class does not have is not switched off. */
+    isSwitchedOn(name: string | undefined): boolean {
+        const listed = this.getWeaponChoices().find((choice) => isSameName(this.spells.getSpellName(choice.id), name));
+        return listed === undefined || this.settings.get("enabledSpells")[buildSwitchKey("weaponBuff", listed.id)] !== false;
+    }
+
     /** The class coats both weapons (rogue). */
     hasOffhandChoice(): boolean {
         const token = this.player.getClassToken();
