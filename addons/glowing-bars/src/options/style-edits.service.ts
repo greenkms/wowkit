@@ -341,24 +341,24 @@ export class StyleEditsService {
     }
 
     private changeId(row: StyleRow, spellId: number): void {
-        const name = this.addedSpells.isKnownSpell(spellId) ? this.styles.getSpellKey(spellId) : undefined;
-        if (name !== undefined && this.isListedElsewhere(spellId, row.reminderType, row)) {
-            this.showProblem(string.format(this.locale.getText("MSG_ALREADY_LISTED"), name), ERROR_COLOR);
-            return;
+        if (!this.addedSpells.isKnownSpell(spellId)) return this.showUnknown(spellId);
+        if (this.procAdd?.isOwnNamedRow(row) !== true && this.isListedElsewhere(spellId, row.reminderType, row)) {
+            const name = this.styles.getSpellKey(spellId);
+            return this.showProblem(string.format(this.locale.getText("MSG_ALREADY_LISTED"), name), ERROR_COLOR);
         }
+        if (row.isAdded === true) return this.changeAddedId(row, spellId);
+        // A proc row of the player's own moves alone; a spell of the lists has its ID fixed, on every tab
+        const moved = this.procAdd?.changeOwnRow(row, spellId) ?? false;
+        if (typeof moved === "string") return this.showProblem(moved, ERROR_COLOR);
         const listId = row.listId ?? row.sharesIdOf;
-        const isChanged =
-            row.isAdded === true
-                ? row.spellId !== undefined && this.changeAddedId(row.spellId, spellId, row.reminderType as AddableType)
-                : listId !== undefined && this.addedSpells.changeOverride(listId, spellId);
-        if (!isChanged) this.showUnknown(spellId);
+        if (!moved && listId !== undefined) this.addedSpells.changeOverride(listId, spellId);
     }
 
-    /** Gives an added spell another ID (a proc with its row). False when the client knows no spell by it. */
-    private changeAddedId(oldId: number, spellId: number, reminderType: AddableType): boolean {
-        if (!this.addedSpells.changeAdded(oldId, spellId, reminderType)) return false;
-        if (reminderType === "proc") this.procAdd?.changeAddedProc(oldId, spellId);
-        return true;
+    /** Gives an added spell another ID (a proc with its row). */
+    private changeAddedId(row: StyleRow, spellId: number): void {
+        if (row.spellId === undefined) return;
+        this.addedSpells.changeAdded(row.spellId, spellId, row.reminderType as AddableType);
+        if (row.reminderType === "proc") this.procAdd?.changeAddedProc(row.spellId, spellId);
     }
 
     private showUnknown(spellId: number): void {

@@ -26,6 +26,16 @@ function isPlainSpellRow(row: ProcRow): boolean {
     return row.name === undefined && row.itemId === undefined;
 }
 
+/** What a row's look and switch are kept by. */
+type LookPlace = Pick<ProcRow, "spellId" | "name">;
+
+/** The value of the old key goes to the new one; the same key (another rank of a spell, by its name) stays as it is. */
+function replaceKey<V>(values: { [key: string]: V | undefined }, oldKey: string, newKey: string): void {
+    if (oldKey === newKey) return;
+    values[newKey] = values[oldKey];
+    values[oldKey] = undefined;
+}
+
 export class ProcRowsEdits {
     constructor(
         private readonly settings: AddonSettingsService,
@@ -146,8 +156,21 @@ export class ProcRowsEdits {
         if (row === undefined || row.name === name) return row !== undefined;
         const isTaken = saved.own.some((other) => other.spellId === row.spellId && other.name === name);
         if (isTaken || this.procRules.findRow(row.spellId, name) !== undefined) return false;
-        this.changeLookName(row.spellId, row.name, name);
+        this.changeLookRow(row, { spellId: row.spellId, name });
         row.name = name;
+        this.settings.change("procRows", saved);
+        return true;
+    }
+
+    /** A row of the player's goes to another spell, with its rule sets, look and switch; false when that spell has a row of its name. */
+    changeRowSpell(rowId: string, spellId: number): boolean {
+        const saved = this.copySaved();
+        const row = saved.own.find((each) => each.id === rowId);
+        if (row === undefined) return false;
+        const taken = this.procRules.findRow(spellId, row.name);
+        if (taken !== undefined && taken.id !== rowId) return false;
+        this.changeLookRow(row, { spellId, name: row.name });
+        row.spellId = spellId;
         this.settings.change("procRows", saved);
         return true;
     }
@@ -228,20 +251,23 @@ export class ProcRowsEdits {
         return { ...saved, own, changed, deleted: { ...saved.deleted }, isConverted: true, newRows, checkSpells };
     }
 
-    /** The look and switch of the spell's row of the old name go to the row of the new one (none: the spell's own row). */
-    private changeLookName(spellId: number, oldName: string | undefined, newName: string | undefined): void {
-        const spellKey = this.styles.getSpellKey(spellId);
-        const buildLookKey = (name: string | undefined) => (name !== undefined ? `proc:${spellKey} (${name})` : `proc:${spellKey}`);
-        const buildSwitchKey = (name: string | undefined) =>
-            name !== undefined ? buildRowSwitchKey(this.spells, spellId, name) : buildProcSwitchKey(spellId);
+    /** The look and switch of a row go along with it to another name (none: the spell's own row) or spell. */
+    private changeLookRow(from: LookPlace, to: LookPlace): void {
         const looks = { ...this.settings.get("spellStyles") };
-        looks[buildLookKey(newName)] = looks[buildLookKey(oldName)];
-        looks[buildLookKey(oldName)] = undefined;
+        replaceKey(looks, this.buildLookKey(from), this.buildLookKey(to));
         const switches = { ...this.settings.get("enabledSpells") };
         // The Procs tab's own: the spell's switches on the other tabs stay as they are
-        switches[buildSwitchKey(newName)] = switches[buildSwitchKey(oldName)];
-        switches[buildSwitchKey(oldName)] = undefined;
+        replaceKey(switches, this.buildSwitchKey(from), this.buildSwitchKey(to));
         this.settings.change("spellStyles", looks);
         this.settings.change("enabledSpells", switches);
+    }
+
+    private buildLookKey({ spellId, name }: LookPlace): string {
+        const spellKey = this.styles.getSpellKey(spellId);
+        return name !== undefined ? `proc:${spellKey} (${name})` : `proc:${spellKey}`;
+    }
+
+    private buildSwitchKey({ spellId, name }: LookPlace): string {
+        return name !== undefined ? buildRowSwitchKey(this.spells, spellId, name) : buildProcSwitchKey(spellId);
     }
 }

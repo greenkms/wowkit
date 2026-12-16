@@ -7,7 +7,9 @@ import { findItemByName, getItemButtonKey, isKnownItem, type SpellsService } fro
 import type { AddonLocale } from "../locale/locale.interface";
 import type { ProcRulesService } from "../glows/proc-rules.service";
 import type { ProcRowsEdits } from "../glows/proc-rows-edits";
+import { isOwnRowId } from "../glows/proc-rows.interface";
 import type { ProcRowWindow } from "./proc-row-window";
+import type { StyleRow } from "./style-rows.service";
 import { ITEM_LINK_PATTERN, SPELL_LINK_PATTERN, type HeldThing } from "./id-drop";
 
 const NAME_WIDTH = 110;
@@ -55,6 +57,29 @@ export class ProcAdd {
     /** Another ID for a proc the player added by its ID: the row made of it goes along (see changeAddedProc). */
     changeAddedProc(oldId: number, newId: number): void {
         this.edits.changeAddedProc(oldId, newId);
+    }
+
+    /**
+     * Another ID typed in a row of the player's own: that row alone goes to the spell. False where it is no such row, or the
+     * ID is its own (that takes back an ID fixed for the spell); the words of what is wrong, where the spell has such a row.
+     */
+    changeOwnRow(row: StyleRow, spellId: number): boolean | string {
+        const rowId = this.findOwnRowId(row);
+        if (rowId === undefined || spellId === (row.listId ?? row.sharesIdOf)) return false;
+        return this.edits.changeRowSpell(rowId, spellId) || this.locale.getText("MSG_ROW_NAME_TAKEN");
+    }
+
+    /** Is it a named row of the player's own? A spell may have several, beside its row of no name. */
+    isOwnNamedRow(row: StyleRow): boolean {
+        return row.group !== undefined && this.findOwnRowId(row) !== undefined;
+    }
+
+    /** The player's own proc row this row of the table shows, while the rules are on. */
+    private findOwnRowId(row: StyleRow): string | undefined {
+        const listId = row.listId ?? row.sharesIdOf;
+        if (row.reminderType !== "proc" || listId === undefined || !this.procRules.isOn()) return undefined;
+        const procRow = this.procRules.findRow(listId, row.group);
+        return procRow !== undefined && isOwnRowId(procRow.id) ? procRow.id : undefined;
     }
 
     /** The Name box goes into the add row (placed by show); the ID box takes names and links from now on. */
